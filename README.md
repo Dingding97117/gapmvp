@@ -75,7 +75,7 @@ OCR_ENABLED=false SHORT_DRAFT_ENABLED=false \
 - 如需真实模型：在 GitHub **Settings → Codespaces → Secrets** 添加 `DEEPSEEK_API_KEY`（以及 `DEEPSEEK_BASE_URL=https://api.deepseek.com`、`DEEPSEEK_MODEL=deepseek-flash`），不要把 Key 写进仓库。
 - 建议把额度设为较小值（如 ¥5）并只做短期演示。
 
-**演示链接：** 部署后填写（例如 `https://xxxx-8000.app.github.dev`）。
+**演示链接：(https://psychic-invention-p7qg94j4pqwrfr9g9-8000.app.github.dev/)。
 
 ## 测试报告
 
