@@ -288,8 +288,8 @@ def execute_run(run_id: int, project_id: int, provider_name: str) -> None:
                 )
                 for document in failed_documents[:5]
             )
-            message = "解析成功 {} 篇，少于 20 篇，无法继续分析。".format(
-                len(valid_documents)
+            message = "解析成功 {} 篇，少于 {} 篇，无法继续分析。".format(
+                len(valid_documents), config.MIN_PAPERS
             )
             if failed_brief:
                 message += "失败示例：" + failed_brief
@@ -306,15 +306,20 @@ def execute_run(run_id: int, project_id: int, provider_name: str) -> None:
         db.clear_analysis(project_id)
 
         document_inputs: List[Dict[str, Any]] = []
+        errors: List[Tuple[str, Exception]] = []
         for document in valid_documents:
             pages = db.get_pages(document["id"])
             text, truncated = parsing.select_text_for_llm(
                 pages, config.MAX_CHARS_PER_PAPER
             )
             if not text:
-                raise PipelineError(
-                    "文献《{}》没有可用于分析的文本。".format(document["filename"])
+                errors.append(
+                    (
+                        document["filename"],
+                        PipelineError("没有可用于分析的文本"),
+                    )
                 )
+                continue
             document_inputs.append(
                 {
                     "id": document["id"],
@@ -326,11 +331,17 @@ def execute_run(run_id: int, project_id: int, provider_name: str) -> None:
                 }
             )
 
+        if not document_inputs:
+            raise PipelineError(
+                "没有可用于分析的文献：{}".format(
+                    _short_error(errors[0][1]) if errors else "文本为空"
+                )
+            )
+
         # -- summarize (concurrency 3) ------------------------------------
         current_stage = "summarize"
         completed = 0
         total_inputs = len(document_inputs)
-        errors: List[Tuple[str, Exception]] = []
         with ThreadPoolExecutor(
             max_workers=max(1, config.MAX_CONCURRENCY)
         ) as executor:
@@ -398,11 +409,29 @@ def execute_run(run_id: int, project_id: int, provider_name: str) -> None:
                 )
 
         if errors:
-            filename, error = errors[0]
-            raise PipelineError(
-                "结构化失败（{}）：{}；已完成 {} 篇。".format(
-                    filename, _short_error(error), completed
+            if completed == 0:
+                filename, error = errors[0]
+                raise PipelineError(
+                    "结构化失败（{}）：{}；没有成功的文献。".format(
+                        filename, _short_error(error)
+                    )
                 )
+            preview = "；".join(
+                "{}：{}".format(name, _short_error(error))
+                for name, error in errors[:3]
+            )
+            notes.append(
+                "结构化失败 {} 篇，已跳过并继续分析其余文献：{}".format(
+                    len(errors), preview
+                )
+            )
+            db.update_run(
+                run_id,
+                stage="summarize",
+                progress=55,
+                message="已结构化 {}/{} 篇；{} 篇失败，继续".format(
+                    completed, total_inputs, len(errors)
+                ),
             )
 
         # -- verify --------------------------------------------------------
@@ -618,8 +647,9 @@ def execute_run(run_id: int, project_id: int, provider_name: str) -> None:
                 db.add_quota_usage(cost)
         except Exception:
             logger.warning("Failed to update quota usage", exc_info=True)
-        message = "分析完成：{} 篇有效文献，{} 条缺口，{} 个选题".format(
-            len(valid_documents), len(saved_gaps), len(saved_topics)
+        success_count = len(db.list_summaries(project_id))
+        message = "分析完成：{} 篇成功结构化（有效文献 {} 篇），{} 条缺口，{} 个选题".format(
+            success_count, len(valid_documents), len(saved_gaps), len(saved_topics)
         )
         db.update_run(
             run_id,

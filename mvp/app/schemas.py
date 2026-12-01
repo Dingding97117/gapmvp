@@ -49,6 +49,8 @@ class HealthResponse(BaseModel):
     custom_configured: bool = False
     custom_label: str = ""
     custom_model: str = ""
+    min_papers: int = 2
+    max_papers: int = 100
 
 
 class ModelConfigUpdate(BaseModel):

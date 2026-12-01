@@ -357,6 +357,23 @@ def add_document(
     return document
 
 
+def delete_document(
+    project_id: int, document_id: int
+) -> Optional[Dict[str, Any]]:
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT * FROM documents WHERE id = ? AND project_id = ?",
+            (document_id, project_id),
+        ).fetchone()
+        if row is None:
+            return None
+        conn.execute(
+            "DELETE FROM documents WHERE id = ? AND project_id = ?",
+            (document_id, project_id),
+        )
+    return dict(row)
+
+
 def get_document(document_id: int) -> Optional[Dict[str, Any]]:
     with get_conn() as conn:
         row = conn.execute(

@@ -23,7 +23,7 @@ STATIC_DIR = BASE_DIR / "static"
 VERSION = "0.1.0"
 
 # Input rules (section 1.2 / 8 of the development plan).
-MIN_PAPERS = 20
+MIN_PAPERS = 2
 MAX_PAPERS = 100
 MAX_FILE_MB = 50
 MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024
@@ -88,6 +88,7 @@ def _float_env(name: str, default: float, minimum: float = 0.0) -> float:
 
 
 MAX_CONCURRENCY = _int_env("MAX_CONCURRENCY", MAX_CONCURRENCY)
+MIN_PAPERS = _int_env("MIN_PAPERS", MIN_PAPERS, 1)
 MAX_PAPERS = _int_env("MAX_PAPERS", MAX_PAPERS)
 MAX_FILE_MB = _int_env("MAX_FILE_MB", MAX_FILE_MB)
 MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024

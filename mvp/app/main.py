@@ -341,7 +341,11 @@ def _build_results(project_id: int) -> Dict[str, Any]:
 
     notes: List[str] = []
     if run is None:
-        notes.append("尚未运行分析。请先准备至少 20 篇 PDF。")
+        notes.append(
+            "尚未运行分析。请先准备至少 {} 篇 PDF。".format(
+                config.MIN_PAPERS
+            )
+        )
     if len(documents) < config.MIN_PAPERS:
         notes.append(
             "当前 {} 篇文献；至少需要 {} 篇才能开始分析。".format(
@@ -605,6 +609,8 @@ def health():
         "custom_configured": custom["configured"],
         "custom_label": custom["label"],
         "custom_model": custom["model"],
+        "min_papers": config.MIN_PAPERS,
+        "max_papers": config.MAX_PAPERS,
     }
 
 
@@ -973,6 +979,43 @@ def add_sample_papers(project_id: int):
         "skipped": skipped,
         "failed": failed,
         "documents": documents,
+    }
+
+
+@app.delete("/api/projects/{project_id}/documents/{document_id}")
+def delete_project_document(project_id: int, document_id: int):
+    _require_project(project_id)
+    if pipeline.is_project_running(project_id):
+        raise HTTPException(
+            status_code=409,
+            detail="项目正在分析，暂不能删除文献；请等待运行结束。",
+        )
+    document = db.get_document(document_id)
+    if document is None or int(document.get("project_id") or 0) != project_id:
+        raise HTTPException(status_code=404, detail="文献不存在")
+    deleted = db.delete_document(project_id, document_id)
+    if deleted is None:
+        raise HTTPException(status_code=404, detail="文献不存在")
+    storage_path = Path(str(deleted.get("storage_path") or ""))
+    try:
+        upload_root = (
+            config.UPLOAD_DIR / "project_{}".format(project_id)
+        ).resolve()
+        resolved = storage_path.resolve()
+        if resolved == upload_root or upload_root in resolved.parents:
+            resolved.unlink()
+    except FileNotFoundError:
+        pass
+    except OSError as exc:
+        logger.warning(
+            "Failed to remove document file %s: %s", storage_path, exc
+        )
+    run = db.get_latest_run(project_id)
+    return {
+        "deleted": True,
+        "id": document_id,
+        "filename": deleted.get("filename") or "",
+        "analysis_stale": bool(run and run.get("status") == "completed"),
     }
 
 

@@ -131,6 +131,8 @@
   .doc-list{display:flex;flex-direction:column;gap:7px;max-height:280px;overflow:auto;margin-top:12px}
   .doc-item{border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:var(--surface-2)}
   .doc-main{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .doc-name-wrap{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+  .doc-main .btn.small{flex:none}
   .doc-name{font-weight:600;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .doc-meta{color:var(--muted);font-size:11px;margin-top:3px;word-break:break-word}
   .error-text{color:var(--danger)}
@@ -347,7 +349,7 @@
   <section class="workspace">
     <div id="welcome" class="panel welcome">
       <div class="big">从证据出发，找到可执行的研究选题</div>
-      <p>在左侧新建项目，或选择已有项目。每个项目需要 20–100 篇文本型 PDF；没有 DeepSeek Key 时可直接使用 Mock Provider 跑通全链路。</p>
+      <p>在左侧新建项目，或选择已有项目。每个项目至少 2 篇文本型 PDF（建议 20–100 篇）；没有 DeepSeek Key 时可直接使用 Mock Provider 跑通全链路。</p>
       <p class="small">所有进入缺口与选题的证据都会在原文页面中逐条校验；未核验证据不会进入证据链。</p>
     </div>
 
@@ -817,6 +819,10 @@
     updateRunButton();
   }
 
+  function minPapers() {
+    return (state.health && state.health.min_papers) || 2;
+  }
+
   function currentDocumentCount() {
     if (state.detail && state.detail.documents) { return state.detail.documents.length; }
     return 0;
@@ -835,8 +841,8 @@
     var status = state.run ? state.run.status : "idle";
     var provider = $("provider-select").value;
     var message = "";
-    if (docs < 20) {
-      message = "至少需要 20 篇文献（当前 " + docs + " 篇）。";
+    if (docs < minPapers()) {
+      message = "至少需要 " + minPapers() + " 篇文献（当前 " + docs + " 篇）。";
     } else if (status === "running" || status === "queued") {
       message = "分析正在运行，进度每秒刷新。";
     } else if (provider === "deepseek" && !(state.health && state.health.provider_configured)) {
@@ -854,7 +860,7 @@
     $("doc-count-hint").textContent = documents.length
       ? "已导入 " + documents.length + " 篇；解析成功 " +
         documents.filter(function (doc) { return doc.status === "parsed"; }).length +
-        " 篇；至少 20 篇可分析。"
+        " 篇；至少 " + minPapers() + " 篇可分析。"
       : "尚未导入文献。上传 PDF，或使用内置示例文献。";
     if (!documents.length) {
       container.innerHTML = '<div class="empty small">暂无文献。</div>';
@@ -871,8 +877,11 @@
       return '' +
         '<div class="doc-item">' +
           '<div class="doc-main">' +
-            '<span class="doc-name" title="' + esc(doc.filename) + '">' + esc(doc.filename) + '</span>' +
-            '<span class="badge ' + docStatusClass(doc.status) + '">' + esc(docStatusLabel(doc.status)) + '</span>' +
+            '<div class="doc-name-wrap">' +
+              '<span class="doc-name" title="' + esc(doc.filename) + '">' + esc(doc.filename) + '</span>' +
+              '<span class="badge ' + docStatusClass(doc.status) + '">' + esc(docStatusLabel(doc.status)) + '</span>' +
+            '</div>' +
+            '<button class="btn ghost small" type="button" data-delete-doc="' + doc.id + '" data-doc-name="' + esc(doc.filename) + '">删除</button>' +
           '</div>' +
           '<div class="doc-meta">' + meta + '</div>' +
         '</div>';
@@ -1074,7 +1083,7 @@
     var panel = $("tab-documents");
     var results = state.results;
     if (!results || !results.documents || !results.documents.length) {
-      panel.innerHTML = emptyState("尚未导入文献", "请先上传至少 20 篇文本型 PDF，或使用内置示例文献。");
+      panel.innerHTML = emptyState("尚未导入文献", "请先上传至少 " + minPapers() + " 篇文本型 PDF，或使用内置示例文献。");
       return;
     }
     var run = results.run;
@@ -1117,7 +1126,7 @@
     var run = results && results.run;
     var gaps = (results && results.gaps) || [];
     if (!run) {
-      panel.innerHTML = emptyState("尚未运行分析", "导入至少 20 篇文献并点击开始分析后，研究缺口会显示在这里。");
+      panel.innerHTML = emptyState("尚未运行分析", "导入至少 " + minPapers() + " 篇文献并点击开始分析后，研究缺口会显示在这里。");
       return;
     }
     if (run.status === "running" || run.status === "queued") {
@@ -1206,6 +1215,9 @@
     var structure = (item.structure || []).map(function (text) {
       return '<li>' + esc(text) + '</li>';
     }).join("");
+    var paragraphs = (item.paragraphs || []).map(function (text) {
+      return '<li>' + esc(text) + '</li>';
+    }).join("");
     var checklist = (item.checklist || []).map(function (text) {
       return '<li>' + esc(text) + '</li>';
     }).join("");
@@ -1223,6 +1235,7 @@
       '<p class="scaffold-goal">' + esc(item.goal) + '</p>' +
       '<div class="scaffold-block"><b>本模块要回答</b><ul>' + questions + '</ul></div>' +
       '<div class="scaffold-block"><b>建议结构</b><ol>' + structure + '</ol></div>' +
+      (paragraphs ? '<div class="scaffold-block"><b>段落安排</b><ol>' + paragraphs + '</ol></div>' : "") +
       (evidence ? '<div class="scaffold-block"><b>可引用证据（请核对原文）</b>' + evidence + '</div>' : "") +
       (references ? '<div class="scaffold-block"><b>证据卡中的文献</b><ul>' + references + '</ul></div>' : "") +
       '<div class="scaffold-block"><b>提交前自查</b><ul>' + checklist + '</ul></div>' +
@@ -1684,6 +1697,39 @@
     }
   }
 
+  async function deleteDocumentById(documentId, filename) {
+    if (!state.project) { return; }
+    var message = "确认删除《" + (filename || ("文献 " + documentId)) + "》？";
+    if (state.run && state.run.status === "completed") {
+      message += "\n\n已有分析结果不会自动重算；删除后建议重新分析。";
+    }
+    if (!window.confirm(message)) { return; }
+    try {
+      var result = await api(
+        "/api/projects/" + state.project.id + "/documents/" + documentId,
+        { method: "DELETE" }
+      );
+      showToast(
+        result.analysis_stale
+          ? "文献已删除；已有结果未重算，请重新分析。"
+          : "文献已删除。",
+        "success"
+      );
+      await reloadProjectData();
+      try { await loadProjects(); } catch (err) { /* ignore list refresh errors */ }
+    } catch (err) {
+      showToast("删除文献失败：" + err.message, "error");
+    }
+  }
+
+  function uploadErrorMessage(error) {
+    var message = error && error.message ? error.message : String(error || "未知错误");
+    if (message.indexOf("413") !== -1) {
+      return "请求体过大（HTTP 413），Codespaces 转发层拒绝；请压缩 PDF 或减少单次上传数量。";
+    }
+    return message;
+  }
+
   async function handleUpload(event) {
     var input = event.target;
     var files = Array.prototype.slice.call(input.files || []);
@@ -1692,31 +1738,48 @@
       return;
     }
     var feedback = $("upload-feedback");
-    showFeedback(feedback, "正在上传 " + files.length + " 个文件…", "info");
-    var form = new FormData();
-    files.forEach(function (file) { form.append("files", file, file.name); });
-    try {
-      var response = await api("/api/projects/" + state.project.id + "/papers", {
-        method: "POST",
-        body: form
-      });
-      var lines = ["上传成功 " + response.uploaded.length + " 个文件。"];
-      if (response.failed.length) {
-        lines.push("失败 " + response.failed.length + " 个：");
-        response.failed.forEach(function (item) {
-          lines.push("- " + item.filename + "：" + item.reason);
-        });
+    var uploaded = 0;
+    var failed = [];
+    for (var index = 0; index < files.length; index += 1) {
+      var file = files[index];
+      showFeedback(
+        feedback,
+        "正在上传 " + (index + 1) + "/" + files.length + "：" + file.name,
+        "info"
+      );
+      if (file.size > 50 * 1024 * 1024) {
+        failed.push({ filename: file.name, reason: "文件超过 50MB 上限，请压缩后再传。" });
+        continue;
       }
-      showFeedback(feedback, lines.join("\n"), response.failed.length ? "error" : "success");
+      var form = new FormData();
+      form.append("files", file, file.name);
+      try {
+        var response = await api("/api/projects/" + state.project.id + "/papers", {
+          method: "POST",
+          body: form
+        });
+        uploaded += (response.uploaded || []).length;
+        (response.failed || []).forEach(function (item) {
+          failed.push(item);
+        });
+      } catch (err) {
+        failed.push({ filename: file.name, reason: uploadErrorMessage(err) });
+      }
+    }
+    var lines = ["上传结束：成功 " + uploaded + " 个文件。"];
+    if (failed.length) {
+      lines.push("失败 " + failed.length + " 个：");
+      failed.forEach(function (item) {
+        lines.push("- " + item.filename + "：" + item.reason);
+      });
+    }
+    showFeedback(feedback, lines.join("\n"), failed.length ? "error" : "success");
+    if (uploaded) {
       await reloadProjectData();
       try { await loadProjects(); } catch (err) { /* ignore list refresh errors */ }
-    } catch (err) {
-      showFeedback(feedback, "上传失败：" + err.message, "error");
-      showToast("上传失败：" + err.message, "error");
-    } finally {
-      input.value = "";
-      updateRunButton();
     }
+    input.value = "";
+    updateRunButton();
   }
 
   async function useSamplePapers() {
@@ -1853,6 +1916,15 @@
       deleteProjectById(
         Number(deleteButton.getAttribute("data-delete-project")),
         deleteButton.getAttribute("data-project-name") || ""
+      );
+    }
+  });
+  $("doc-list").addEventListener("click", function (event) {
+    var button = event.target.closest("[data-delete-doc]");
+    if (button) {
+      deleteDocumentById(
+        Number(button.getAttribute("data-delete-doc")),
+        button.getAttribute("data-doc-name") || ""
       );
     }
   });
