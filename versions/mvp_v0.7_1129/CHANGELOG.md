@@ -1,0 +1,66 @@
+# MVP 版本记录
+
+## v0.7 — 2026-11-29
+
+- 研究计划「我的填写」取消字数上限：`PUT /plan` 不再按 5000 字 / 栏截断；前端 textarea 本无 maxlength。
+- UI 明确标注「填写区不限字数，可自由展开」；脚手架的建议字数仍只是参考。
+- 红线边界不变：AI 短草稿仍 ≤200 字 / 栏且默认关闭；不生成研究计划正文。
+- 验证：保存超长文本（>5000 字）后 GET 原样返回；JS / Python 语法检查通过。
+
+## v0.6 — 2026-11-29
+
+- DeepSeek Key 支持本地文件：环境变量 `DEEPSEEK_API_KEY` 优先，未设置时读取 `mvp/.deepseek_key`（建议 `chmod 600`，已加入 `.gitignore`）；Key 仍不写数据库 / 浏览器 / 日志。
+- 运行面板保留 Mock / DeepSeek 下拉；配置 Key 并重启后 DeepSeek 选项自动可用。
+- 项目研究方向支持修改：项目标题右侧「修改方向」内联编辑并保存；新增 `PUT /api/projects/{id}`，可改 `name` / `direction`；新方向在下一次分析时生效。
+- 验证：`/api/health` 未配置时 `provider_configured=false`；方向修改 PUT 通过并刷新保留；JS / Python 语法检查通过。
+- 说明：真实 DeepSeek 调用需用户本机写入 Key 后重启验证；本次未在聊天中接收或保存任何 Key。
+
+## v0.5 — 2026-11-29
+
+- 研究计划新增「写作脚手架」：输入 / 修改选题后自动生成 9 个模块的要回答的问题、建议结构、可引用证据（文献 + 页码 + 原文）、建议字数区间、提交前自查项。
+- 新增 `POST /api/projects/{id}/plan/scaffold`；选题随计划保存（`_topic`），刷新后保留。
+- 红线边界：脚手架只给写作提示与证据线索，**不生成任何正文段落**；不替用户写研究思路、创新点、论证或结论；字数区间仅为参考。
+- 脚手架为模板生成（不调用大模型），生成动作以 `provider=template` 记入 AI 使用记录。
+- 验证：9 个模块、5 条已核验证据；1440 / 1100 宽度截图无横向溢出；题目保存 / 刷新读取通过。
+- 说明：证据按关键词粗排，引用前必须核对原文；短草稿条件功能仍默认关闭。
+
+## v0.4 — 2026-11-29
+
+- UI 美化：加入清华紫元素（`#660874` 主色、浅紫背景、紫色 logo / 主按钮 / 选中态 / 面板标题条 / 进度条）。
+- 响应式：≤1280px 侧栏折叠为顶部双列，≤1100px 单列；结果卡片字段改为 `auto-fit minmax(220px,1fr)`；增加行高、内边距与 `overflow-wrap`，放大时右侧文字不再拥挤。
+- 验证：1440px / 1100px 截图检查；布局正常，无横向溢出；功能未变。
+- 额度展示：当前已设置为「不限」，可在「设置后台额度」调整。
+
+## v0.3 — 2026-11-29
+
+- 新增本地 macOS Vision OCR：`scripts/ocr_pdf.swift` + `scripts/build_ocr.sh` + `bin/ocr_pdf`。
+- 解析流程：pypdf 无文本 / 扫描页时自动 OCR；合并页面文本；文档记录 `ocr_used`；UI 显示 OCR 标记。
+- 配置：`OCR_ENABLED`、`OCR_MAX_PAGES=300`、`OCR_TIMEOUT_SEC=300`、`OCR_MIN_TEXT_CHARS=200`。
+- 验证：20 篇 image-only PDF 上传 → 本地 OCR → 20 篇 parsed、5 缺口 / 5 选题；UI OCR 标记存在。
+- 限制：仅 macOS；OCR 质量受扫描清晰度影响；不做云端 OCR；OCR 文本仍需人工核验。
+
+## v0.2 — 2026-11-29
+
+- 按用户要求打开短草稿（RED-05 条件功能）：通过 `SHORT_DRAFT_ENABLED=true` 启动；默认仍为 `false`。
+- 新增 `POST /api/projects/{id}/plan/short-drafts`：模板生成 9 条 ≤200 字短草稿（当前不调用 DeepSeek），UI 支持生成 / 采用并改写。
+- AI 使用记录新增 `provider=template` 的短草稿记录；不生成正文 / 章节，不改写降重。
+- 验证：`short_draft_enabled=true`；9 条草稿，最长 171 字；UI JS 语法通过；服务健康。
+- 说明：老师尚未确认 RED-05；短草稿仅试用，不得直接提交。
+
+## v0.1 — 2026-11-29
+
+- 完成 MVP-1 核心链路：PDF 上传 → 解析 → 结构化摘要 + 证据 → 原文校验 → 缺口 → 候选选题 → 导出。
+- 新增研究计划提纲（仅栏目 / 问题，用户填写）；短草稿默认关闭（RED-05 待老师确认，当前不生成）。
+- 新增 AI 使用记录 / 声明：模型、时间、用途、输入范围、输出摘要；可导出 Markdown。
+- 新增只读证据包 HTML：选题、缺口、证据、页码、核验状态、参数、AI 记录。
+- 新增后台按用户周期额度：`GET/PUT /api/quota`，`amount_cny=0` 表示不限；80% / 100% 预留。
+- 修复 Mock 证据抽取误取示例 PDF 免责声明的问题（`parsing.sentence_list` 过滤 synthetic 句）。
+- 示例语料：20 篇合成 PDF（`scripts/make_sample_pdfs.py`，reportlab 3.6.13，Python 3.9）。
+- 验证：
+  - 20 篇示例 + Mock → 5 条缺口 / 5 个选题；证据原文校验通过；无 synthetic 污染。
+  - `/plan`、`/ai-usage`、`/ai-declaration`、`/evidence-pack`、`/quota` 端点通过。
+  - UI 在 headless Chrome 加载；研究计划 / AI 使用 / 证据包 / 额度入口存在。
+- 未完成 / 待独立 Test + Accept：
+  - `mvp/tests/` 与 `tests/report.md` 由独立 Test 角色编写；本目录不包含验收测试。
+  - 真实 DeepSeek 未验证（无 Key）；仅验证 Mock 全链路。
+  - 短草稿未实现（老师未确认 RED-05）；默认关闭。

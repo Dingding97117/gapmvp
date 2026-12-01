@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>选题证据链工作台 · MVP-1</title>
+<style>
+  :root{
+    --bg:#f3f6fb; --surface:#ffffff; --surface-2:#f8fafc;
+    --ink:#12203a; --muted:#64748b; --line:#e2e8f0; --line-2:#cbd5e1;
+    --brand:#1d4ed8; --brand-soft:#eff6ff; --accent:#b45309;
+    --accent-soft:#fffbeb; --danger:#b91c1c; --danger-soft:#fef2f2;
+    --ok:#047857; --ok-soft:#ecfdf5; --purple:#6d28d9; --purple-soft:#f5f3ff;
+    --thu:#660874; --thu-dark:#4c0560; --thu-mid:#8b2fa0;
+    --thu-soft:#f6edf9; --thu-line:#e4ccec;
+    --shadow:0 10px 30px rgba(15,23,42,.08); --shadow-sm:0 2px 8px rgba(15,23,42,.06);
+    --radius:14px; --radius-sm:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 480px at 100% 0%, var(--thu-soft) 0%, transparent 58%),
+      radial-gradient(900px 420px at 0% 100%, #edf6f5 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink); font-size:14px; line-height:1.6;
+    font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  h1,h2,h3,h4,h5{margin:0;font-weight:650;letter-spacing:.01em}
+  h1{font-size:18px}
+  h2{font-size:16px}
+  h3{font-size:15px}
+  h4{font-size:14px}
+  h5{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  p{margin:0}
+  button,input,select{font:inherit}
+  .hidden{display:none !important}
+  .muted{color:var(--muted)}
+  .small{font-size:12px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:14px 28px;background:rgba(255,255,255,.94);border-bottom:1px solid var(--thu-line);
+    border-top:3px solid var(--thu);
+    position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);
+  }
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .logo{
+    width:40px;height:40px;border-radius:12px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--thu) 0%,var(--thu-mid) 65%,#b06ac2 100%);color:#fff;
+    display:grid;place-items:center;font-weight:800;font-size:18px;
+    box-shadow:0 6px 16px rgba(102,8,116,.28);
+  }
+  .brand h1{color:var(--thu-dark);letter-spacing:.01em}
+  .brand p{color:var(--muted);font-size:12px;margin-top:1px}
+  .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+
+  .layout{
+    display:grid;grid-template-columns:minmax(280px,320px) minmax(0,1fr);gap:22px;
+    padding:22px 28px 48px;max-width:1520px;margin:0 auto;align-items:start;
+  }
+  .sidebar{display:flex;flex-direction:column;gap:16px;position:sticky;top:90px;min-width:0}
+  .workspace{min-width:0;display:flex;flex-direction:column;gap:18px;max-width:100%}
+  .panel{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px;box-shadow:var(--shadow-sm);
+    transition:box-shadow .18s ease,border-color .18s ease;
+  }
+  .panel:hover{box-shadow:0 8px 24px rgba(102,8,116,.06);border-color:var(--thu-line)}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .panel h3{position:relative;padding-left:11px;margin-bottom:10px}
+  .panel h3::before{
+    content:"";position:absolute;left:0;top:.12em;bottom:.12em;width:3px;border-radius:3px;
+    background:linear-gradient(180deg,var(--thu),var(--thu-mid));
+  }
+
+  label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:#334155;margin-bottom:10px}
+  input[type="text"],input[type="search"],select{
+    width:100%;border:1px solid var(--line-2);border-radius:9px;padding:9px 11px;
+    background:#fff;color:var(--ink);outline:none;transition:border .15s,box-shadow .15s;
+  }
+  input:focus,select:focus{border-color:var(--thu);box-shadow:0 0 0 3px rgba(102,8,116,.14)}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    border:1px solid var(--line-2);background:#fff;color:var(--ink);
+    border-radius:9px;padding:8px 13px;cursor:pointer;font-weight:600;line-height:1.2;
+    transition:background .15s,border-color .15s,transform .05s;
+  }
+  .btn:hover:not(:disabled){background:var(--surface-2);border-color:#94a3b8}
+  .btn:active:not(:disabled){transform:translateY(1px)}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .btn.primary{background:var(--thu);border-color:var(--thu);color:#fff;box-shadow:0 4px 12px rgba(102,8,116,.20)}
+  .btn.primary:hover:not(:disabled){background:var(--thu-dark);border-color:var(--thu-dark)}
+  .btn.ghost{background:transparent}
+  .btn.danger{border-color:#fecaca;color:var(--danger);background:var(--danger-soft)}
+  .btn.danger:hover:not(:disabled){background:#fee2e2}
+  .file-btn{position:relative;overflow:hidden}
+  .file-btn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .icon-btn{
+    border:1px solid transparent;background:transparent;color:var(--muted);
+    width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:17px;line-height:1;
+  }
+  .icon-btn:hover{background:var(--danger-soft);color:var(--danger);border-color:#fecaca}
+
+  .project-list{display:flex;flex-direction:column;gap:6px;max-height:44vh;overflow:auto;padding-right:2px}
+  .project-item{display:flex;align-items:stretch;gap:4px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .project-item.active{border-color:var(--thu-line);background:var(--thu-soft)}
+  .project-open{
+    flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:9px 10px;
+    cursor:pointer;border-radius:9px;display:flex;flex-direction:column;gap:2px;
+  }
+  .project-open:hover{background:rgba(102,8,116,.06)}
+  .project-name{font-weight:650;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .project-meta{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .empty{color:var(--muted);padding:10px 2px}
+
+  .welcome{grid-column:1 / -1;min-height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+  .welcome .big{font-size:24px;font-weight:750;color:var(--thu-dark);letter-spacing:.01em}
+  .welcome p{max-width:560px;color:var(--muted)}
+  #project-view{display:flex;flex-direction:column;gap:16px}
+  .project-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .project-header p{color:var(--muted);font-size:12px;margin-top:4px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+
+  .doc-list{display:flex;flex-direction:column;gap:7px;max-height:280px;overflow:auto;margin-top:12px}
+  .doc-item{border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:var(--surface-2)}
+  .doc-main{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .doc-name{font-weight:600;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .doc-meta{color:var(--muted);font-size:11px;margin-top:3px;word-break:break-word}
+  .error-text{color:var(--danger)}
+
+  .badge{
+    display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 8px;
+    font-size:11px;font-weight:700;border:1px solid transparent;white-space:nowrap;
+  }
+  .badge.ok,.badge.verified,.badge.parsed,.badge.completed{background:var(--ok-soft);color:var(--ok);border-color:#a7f3d0}
+  .badge.error,.badge.failed,.badge.unverified{background:var(--danger-soft);color:var(--danger);border-color:#fecaca}
+  .badge.pending,.badge.queued{background:var(--accent-soft);color:var(--accent);border-color:#fde68a}
+  .badge.running{background:var(--brand-soft);color:var(--brand);border-color:#bfdbfe}
+  .badge.type{background:var(--thu-soft);color:var(--thu);border-color:var(--thu-line)}
+  .badge.conf{background:var(--surface-2);color:#334155;border-color:var(--line-2)}
+  .badge.muted{background:var(--surface-2);color:var(--muted);border-color:var(--line)}
+  .badge.info{background:var(--brand-soft);color:var(--brand);border-color:#bfdbfe}
+
+  .progress-box{margin-top:14px;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface-2)}
+  .progress-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700}
+  .bar{height:9px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin:8px 0}
+  .bar>div{height:100%;width:0;background:linear-gradient(90deg,var(--thu),var(--thu-mid) 55%,#0f766e);transition:width .35s ease;border-radius:999px}
+  #progress-message{font-size:12px;color:#334155;word-break:break-word}
+  #progress-usage{margin-top:4px}
+
+  .feedback{border-radius:9px;padding:9px 11px;font-size:12px;white-space:pre-line;word-break:break-word;margin-top:10px;border:1px solid}
+  .feedback.info{background:var(--brand-soft);border-color:#bfdbfe;color:#1e3a8a}
+  .feedback.success{background:var(--ok-soft);border-color:#a7f3d0;color:#065f46}
+  .feedback.error{background:var(--danger-soft);border-color:#fecaca;color:#991b1b}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px;word-break:break-word}
+
+  .results-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .stats{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px}
+  .stat{background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:11.5px;color:var(--muted)}
+  .stat b{color:var(--ink);font-size:13px;margin-left:4px}
+  .notes{background:var(--accent-soft);border:1px solid #fde68a;border-radius:10px;padding:10px 12px;font-size:12px;color:#78350f;margin-bottom:12px}
+  .notes ul{margin:5px 0 0;padding-left:18px}
+  .notes li{margin:2px 0}
+
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap}
+  .tab{
+    border:0;background:transparent;padding:9px 12px;border-radius:8px 8px 0 0;cursor:pointer;
+    color:var(--muted);font-weight:650;border-bottom:2px solid transparent;margin-bottom:-1px;
+  }
+  .tab:hover{color:var(--ink);background:var(--surface-2)}
+  .tab.active{color:var(--thu);border-bottom-color:var(--thu);background:var(--thu-soft)}
+  .tab-panel{display:flex;flex-direction:column;gap:12px}
+  .empty-state{border:1px dashed var(--line-2);border-radius:12px;padding:28px 18px;text-align:center;color:var(--muted);background:var(--surface-2)}
+  .empty-state strong{display:block;color:#334155;margin-bottom:4px}
+
+  .card{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff;transition:border-color .18s ease,box-shadow .18s ease}
+  .card:hover{border-color:var(--thu-line);box-shadow:0 4px 16px rgba(102,8,116,.05)}
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+  .card-head>div{min-width:0}
+  .card-head h4{margin-top:5px;word-break:break-word}
+  .card p{color:#334155;font-size:13.5px;line-height:1.7;word-break:break-word;overflow-wrap:anywhere;text-wrap:pretty}
+  .field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+  .field{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--surface-2);min-width:0}
+  .field span{display:block;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+  .field p{font-size:12.5px;color:#1e293b;line-height:1.65;word-break:break-word;overflow-wrap:anywhere}
+  .meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+  .meta-grid dt{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .meta-grid dd{margin:3px 0 0;font-size:12.5px;color:#334155;line-height:1.65;word-break:break-word;overflow-wrap:anywhere}
+  .meta-grid>div{min-width:0}
+  .evidence-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .evidence{border-left:4px solid var(--line-2);background:var(--surface-2);border-radius:0 9px 9px 0;padding:9px 11px}
+  .evidence.ok{border-left-color:var(--ok)}
+  .evidence.bad{border-left-color:var(--danger);background:var(--danger-soft)}
+  .evidence-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px}
+  .evidence blockquote{
+    margin:0;padding:0;color:#1e293b;font-size:13px;white-space:pre-wrap;
+    font-family:Georgia,"Songti SC",serif;line-height:1.75;overflow-wrap:anywhere;
+  }
+  .evidence .claim-text{font-size:12px;color:#475569;margin-top:5px;word-break:break-word}
+  .evidence .evidence-source{font-size:11px;color:var(--muted);word-break:break-word}
+  .section-gap{height:2px;background:var(--line);border-radius:2px;margin:4px 0}
+  .doc-title{font-weight:700;font-size:14px;word-break:break-word}
+  .subhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+
+  .toast{
+    position:fixed;right:22px;bottom:22px;z-index:50;max-width:min(460px,calc(100vw - 44px));
+    background:#0f172a;color:#fff;padding:11px 14px;border-radius:11px;box-shadow:var(--shadow);
+    font-size:12.5px;line-height:1.45;opacity:0;transform:translateY(8px);pointer-events:none;
+    transition:opacity .18s,transform .18s;
+  }
+  .toast.show{opacity:1;transform:translateY(0)}
+  .toast.error{background:#7f1d1d}
+  .toast.success{background:#065f46}
+
+  @media (max-width:1280px){
+    .layout{grid-template-columns:1fr;gap:18px;padding:18px 20px 40px}
+    .sidebar{position:static;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+    .workspace{max-width:100%}
+  }
+  @media (max-width:1100px){
+    .layout{padding:16px}
+    .sidebar{grid-template-columns:1fr}
+    .grid-2{grid-template-columns:1fr}
+    .welcome{min-height:260px}
+  }
+  @media (max-width:900px){
+    .results-head{align-items:flex-start}
+    .tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+    .tab{white-space:nowrap}
+  }
+  @media (max-width:720px){
+    .field-grid,.meta-grid{grid-template-columns:1fr}
+    .topbar{padding:12px 14px;align-items:flex-start;flex-direction:column}
+    .layout{padding:12px}
+    .panel{padding:16px}
+    .card{padding:14px}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">G</div>
+    <div>
+      <h1>选题证据链工作台</h1>
+      <p>MVP-1 · PDF → 结构化摘要 → 证据校验 → 研究缺口 → 候选选题</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="health-badge" class="badge muted">检查服务中…</span>
+    <button id="refresh-all" class="btn ghost" type="button">刷新</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="sidebar">
+    <section class="panel">
+      <h2>新建项目</h2>
+      <form id="create-project-form" autocomplete="off">
+        <label for="project-name">项目名称
+          <input id="project-name" type="text" maxlength="120" required placeholder="如：生成式 AI 教育应用">
+        </label>
+        <label for="project-direction">研究方向（可选）
+          <input id="project-direction" type="text" maxlength="500" placeholder="如：LLM 反馈与学习效果">
+        </label>
+        <button class="btn primary" type="submit" id="create-project-btn">创建项目</button>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>项目列表</h2>
+        <span id="project-count" class="muted small">0</span>
+      </div>
+      <div id="project-list" class="project-list">
+        <div class="empty small">暂无项目</div>
+      </div>
+    </section>
+  </aside>
+
+  <section class="workspace">
+    <div id="welcome" class="panel welcome">
+      <div class="big">从证据出发，找到可执行的研究选题</div>
+      <p>在左侧新建项目，或选择已有项目。每个项目需要 20–100 篇文本型 PDF；没有 DeepSeek Key 时可直接使用 Mock Provider 跑通全链路。</p>
+      <p class="small">所有进入缺口与选题的证据都会在原文页面中逐条校验；未核验证据不会进入证据链。</p>
+    </div>
+
+    <div id="project-view" class="hidden">
+      <div class="panel project-header">
+        <div>
+          <h2 id="current-project-name">项目</h2>
+          <p id="current-project-direction"></p>
+        </div>
+        <div class="actions">
+          <button id="reload-project" class="btn ghost" type="button">刷新数据</button>
+          <button id="delete-project" class="btn danger" type="button">删除项目</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <section class="panel">
+          <h3>1. 导入文献</h3>
+          <p id="doc-count-hint" class="hint"></p>
+          <div class="actions" style="margin-top:10px">
+            <label class="btn primary file-btn" for="paper-input">上传 PDF
+              <input id="paper-input" type="file" accept=".pdf,application/pdf" multiple>
+            </label>
+            <button id="sample-btn" class="btn" type="button">使用内置示例文献</button>
+          </div>
+          <div id="upload-feedback" class="feedback hidden"></div>
+          <div id="doc-list" class="doc-list"></div>
+        </section>
+
+        <section class="panel">
+          <h3>2. 运行分析</h3>
+          <label for="provider-select">Provider
+            <select id="provider-select">
+              <option value="mock">Mock（无需 Key）</option>
+              <option value="deepseek">DeepSeek</option>
+            </select>
+          </label>
+          <p id="provider-hint" class="hint"></p>
+          <p id="quota-hint" class="hint"></p>
+          <div class="actions" style="margin-top:10px">
+            <button id="run-btn" class="btn primary" type="button">开始分析</button>
+            <button id="quota-edit" class="btn ghost" type="button">设置后台额度</button>
+          </div>
+          <p id="run-disabled-reason" class="hint"></p>
+          <div id="progress-box" class="progress-box hidden">
+            <div class="progress-head">
+              <span id="progress-stage">…</span>
+              <span id="progress-percent">0%</span>
+            </div>
+            <div class="bar"><div id="progress-fill"></div></div>
+            <p id="progress-message"></p>
+            <p id="progress-usage" class="muted small"></p>
+          </div>
+          <div id="run-error" class="feedback error hidden"></div>
+        </section>
+      </div>
+
+      <section class="panel results-panel">
+        <div class="results-head">
+          <h3>3. 结果</h3>
+          <div class="actions">
+            <button id="export-json" class="btn ghost" type="button">导出 JSON</button>
+            <button id="export-md" class="btn ghost" type="button">导出 Markdown</button>
+            <button id="export-evidence" class="btn ghost" type="button">下载证据包 HTML</button>
+          </div>
+        </div>
+        <div id="stats" class="stats"></div>
+        <div id="notes" class="notes hidden"></div>
+        <div class="tabs" role="tablist">
+          <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="documents">文献摘要</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-tab="gaps">研究缺口</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-tab="topics">候选选题</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-tab="plan">研究计划</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" data-tab="ai">AI 使用</button>
+        </div>
+        <div id="tab-documents" class="tab-panel"></div>
+        <div id="tab-gaps" class="tab-panel hidden"></div>
+        <div id="tab-topics" class="tab-panel hidden"></div>
+        <div id="tab-plan" class="tab-panel hidden"></div>
+        <div id="tab-ai" class="tab-panel hidden"></div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var state = {
+    health: null,
+    projects: [],
+    project: null,
+    detail: null,
+    results: null,
+    run: null,
+    plan: null,
+    planShortDrafts: {},
+    aiUsage: null,
+    quota: null,
+    pollTimer: null,
+    activeTab: "documents",
+    providerTouched: false
+  };
+
+  var DOC_STATUS = {
+    pending: ["待解析", "pending"],
+    parsed: ["已解析", "parsed"],
+    failed: ["解析失败", "failed"]
+  };
+  var RUN_STATUS = {
+    idle: "未运行",
+    queued: "排队中",
+    running: "分析中",
+    completed: "已完成",
+    failed: "失败"
+  };
+  var STAGE_LABEL = {
+    queued: "排队",
+    parse: "解析 PDF",
+    summarize: "结构化摘要",
+    verify: "证据校验",
+    gaps: "识别研究缺口",
+    topics: "生成选题",
+    done: "完成"
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function esc(value) {
+    var text = value === null || value === undefined ? "" : String(value);
+    return text.replace(/[&<>"']/g, function (ch) {
+      if (ch === "&") { return "&amp;"; }
+      if (ch === "<") { return "&lt;"; }
+      if (ch === ">") { return "&gt;"; }
+      if (ch === '"') { return "&quot;"; }
+      return "&#39;";
+    });
+  }
+
+  function fmtSize(bytes) {
+    var value = Number(bytes || 0);
+    if (!value) { return "0 KB"; }
+    if (value < 1024 * 1024) { return Math.max(1, Math.round(value / 1024)) + " KB"; }
+    return (value / 1024 / 1024).toFixed(1) + " MB";
+  }
+
+  function showToast(message, type) {
+    var el = $("toast");
+    el.textContent = message || "";
+    el.className = "toast show " + (type || "info");
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(function () {
+      el.className = "toast";
+    }, 4600);
+  }
+
+  function showFeedback(el, message, type) {
+    el.classList.remove("hidden");
+    el.classList.remove("info", "success", "error");
+    el.classList.add(type || "info");
+    el.textContent = message;
+  }
+
+  function hideFeedback(el) {
+    el.classList.add("hidden");
+    el.textContent = "";
+  }
+
+  async function api(path, options) {
+    var response = await fetch(path, options || {});
+    var contentType = response.headers.get("content-type") || "";
+    var data = null;
+    if (contentType.indexOf("application/json") !== -1) {
+      data = await response.json().catch(function () { return null; });
+    } else {
+      data = await response.text().catch(function () { return null; });
+    }
+    if (!response.ok) {
+      var detail = data && data.detail ? data.detail : data;
+      if (Array.isArray(detail)) {
+        detail = detail.map(function (item) {
+          return item && item.msg ? item.msg : JSON.stringify(item);
+        }).join("; ");
+      }
+      throw new Error(detail || ("HTTP " + response.status));
+    }
+    return data;
+  }
+
+  function parseHash() {
+    var match = window.location.hash.match(/^#project-(\d+)$/);
+    return match ? Number(match[1]) : null;
+  }
+
+  function clearPolling() {
+    if (state.pollTimer) {
+      clearInterval(state.pollTimer);
+      state.pollTimer = null;
+    }
+  }
+
+  function startPolling() {
+    clearPolling();
+    state.pollTimer = setInterval(pollRun, 1000);
+  }
+
+  function stageLabel(stage) {
+    return STAGE_LABEL[stage] || stage || "处理中";
+  }
+
+  function runStatusLabel(status) {
+    return RUN_STATUS[status] || "未运行";
+  }
+
+  function docStatusLabel(status) {
+    var entry = DOC_STATUS[status];
+    return entry ? entry[0] : status;
+  }
+
+  function docStatusClass(status) {
+    var entry = DOC_STATUS[status];
+    return entry ? entry[1] : "pending";
+  }
+
+  function languageLabel(code) {
+    if (code === "en") { return "英文"; }
+    if (code === "zh") { return "中文"; }
+    if (code === "other") { return "其他"; }
+    return code || "未标注";
+  }
+
+  function renderProjectList() {
+    var list = $("project-list");
+    if (!state.projects.length) {
+      list.innerHTML = '<div class="empty small">暂无项目，先创建一个。</div>';
+      return;
+    }
+    var html = state.projects.map(function (project) {
+      var active = state.project && state.project.id === project.id;
+      var status = project.run ? project.run.status : "idle";
+      return '' +
+        '<div class="project-item ' + (active ? "active" : "") + '">' +
+          '<button class="project-open" type="button" data-open-project="' + project.id + '">' +
+            '<span class="project-name">' + esc(project.name) + '</span>' +
+            '<span class="project-meta">' + (project.document_count || 0) + ' 篇 · ' + esc(runStatusLabel(status)) + '</span>' +
+          '</button>' +
+          '<button class="icon-btn" type="button" title="删除项目" data-delete-project="' + project.id + '" data-project-name="' + esc(project.name) + '">×</button>' +
+        '</div>';
+    }).join("");
+    list.innerHTML = html;
+  }
+
+  async function loadProjects() {
+    state.projects = await api("/api/projects");
+    $("project-count").textContent = String(state.projects.length);
+    renderProjectList();
+  }
+
+  async function loadHealth() {
+    var badge = $("health-badge");
+    var select = $("provider-select");
+    try {
+      var health = await api("/api/health");
+      state.health = health;
+      badge.textContent = "服务正常 · v" + health.version + " · " + (health.provider_configured ? "DeepSeek 已配置" : "Mock（无 Key）");
+      badge.className = "badge ok";
+      var deepOption = select.querySelector('option[value="deepseek"]');
+      if (deepOption) {
+        deepOption.disabled = !health.provider_configured;
+        deepOption.textContent = health.provider_configured ? "DeepSeek（已配置 Key）" : "DeepSeek（未配置 Key）";
+      }
+      if (!state.providerTouched) {
+        select.value = health.default_provider || "mock";
+      }
+      if (!health.provider_configured && select.value === "deepseek") {
+        select.value = "mock";
+      }
+      updateProviderHint();
+    } catch (err) {
+      state.health = null;
+      badge.textContent = "服务不可用";
+      badge.className = "badge error";
+      $("provider-hint").textContent = "无法获取健康状态：" + err.message;
+      updateRunButton();
+    }
+  }
+
+  function updateProviderHint() {
+    var select = $("provider-select");
+    var hint = $("provider-hint");
+    var deep = select.value === "deepseek";
+    var configured = !!(state.health && state.health.provider_configured);
+    if (deep) {
+      hint.textContent = configured
+        ? "使用 DeepSeek（" + (state.health.deepseek_model || "deepseek-chat") + "）；Key 仅从环境变量 DEEPSEEK_API_KEY 读取。"
+        : "未配置 DEEPSEEK_API_KEY，无法使用 DeepSeek；请改用 Mock Provider。";
+    } else {
+      hint.textContent = "Mock Provider 从实际页面文本规则抽取摘要与证据；无需 Key，结果用于验证证据链。";
+    }
+    updateRunButton();
+  }
+
+  function currentDocumentCount() {
+    if (state.detail && state.detail.documents) { return state.detail.documents.length; }
+    return 0;
+  }
+
+  function updateRunButton() {
+    var button = $("run-btn");
+    var reason = $("run-disabled-reason");
+    if (!button || !reason) { return; }
+    if (!state.project) {
+      button.disabled = true;
+      reason.textContent = "";
+      return;
+    }
+    var docs = currentDocumentCount();
+    var status = state.run ? state.run.status : "idle";
+    var provider = $("provider-select").value;
+    var message = "";
+    if (docs < 20) {
+      message = "至少需要 20 篇文献（当前 " + docs + " 篇）。";
+    } else if (status === "running" || status === "queued") {
+      message = "分析正在运行，进度每秒刷新。";
+    } else if (provider === "deepseek" && !(state.health && state.health.provider_configured)) {
+      message = "未配置 DEEPSEEK_API_KEY，DeepSeek 不可用；请改用 Mock。";
+    }
+    button.disabled = !!message;
+    reason.textContent = message;
+  }
+
+  function renderDocumentList() {
+    var container = $("doc-list");
+    var documents = (state.detail && state.detail.documents) || [];
+    $("doc-count-hint").textContent = documents.length
+      ? "已导入 " + documents.length + " 篇；解析成功 " +
+        documents.filter(function (doc) { return doc.status === "parsed"; }).length +
+        " 篇；至少 20 篇可分析。"
+      : "尚未导入文献。上传 PDF，或使用内置示例文献。";
+    if (!documents.length) {
+      container.innerHTML = '<div class="empty small">暂无文献。</div>';
+      return;
+    }
+    container.innerHTML = documents.map(function (doc) {
+      var meta = doc.page_count + " 页 · " + fmtSize(doc.size);
+      if (doc.ocr_used) {
+        meta += ' · <span class="badge">OCR</span>';
+      }
+      if (doc.error) {
+        meta += ' · <span class="error-text">' + esc(doc.error) + "</span>";
+      }
+      return '' +
+        '<div class="doc-item">' +
+          '<div class="doc-main">' +
+            '<span class="doc-name" title="' + esc(doc.filename) + '">' + esc(doc.filename) + '</span>' +
+            '<span class="badge ' + docStatusClass(doc.status) + '">' + esc(docStatusLabel(doc.status)) + '</span>' +
+          '</div>' +
+          '<div class="doc-meta">' + meta + '</div>' +
+        '</div>';
+    }).join("");
+  }
+
+  function renderRunStatus() {
+    var box = $("progress-box");
+    var error = $("run-error");
+    var run = state.run;
+    if (!run || run.status === "idle") {
+      box.classList.add("hidden");
+      error.classList.add("hidden");
+      updateRunButton();
+      return;
+    }
+    box.classList.remove("hidden");
+    var progress = Math.max(0, Math.min(100, Number(run.progress || 0)));
+    $("progress-fill").style.width = progress + "%";
+    $("progress-percent").textContent = progress + "%";
+    $("progress-stage").textContent = run.status === "completed"
+      ? "完成"
+      : (run.status === "failed" ? "失败（" + stageLabel(run.stage) + "）" : stageLabel(run.stage));
+    $("progress-message").textContent = run.message || "";
+    var usage = run.usage || {};
+    var usageParts = [];
+    if (usage.calls !== undefined) { usageParts.push("调用 " + usage.calls + " 次"); }
+    if (usage.total_tokens !== undefined) { usageParts.push("tokens " + usage.total_tokens); }
+    if (usage.elapsed_sec !== undefined) { usageParts.push("耗时 " + usage.elapsed_sec + " 秒"); }
+    $("progress-usage").textContent = usageParts.join(" · ");
+    if (run.status === "failed") {
+      showFeedback(error, "运行失败：" + (run.message || "请查看服务端日志。"), "error");
+    } else {
+      error.classList.add("hidden");
+      error.textContent = "";
+    }
+    updateRunButton();
+  }
+
+  function renderProjectDetail() {
+    if (!state.project) { return; }
+    $("current-project-name").textContent = state.project.name;
+    $("current-project-direction").textContent = state.project.direction
+      ? "研究方向：" + state.project.direction
+      : "未填写研究方向";
+    renderDocumentList();
+    renderRunStatus();
+    updateProviderHint();
+  }
+
+  function summaryHtml(summary) {
+    var fields = [
+      ["研究问题", "research_question"],
+      ["方法", "method"],
+      ["数据", "data"],
+      ["发现", "findings"],
+      ["局限", "limitations"],
+      ["未来工作", "future_work"]
+    ];
+    var html = '<div class="field-grid">' +
+      '<div class="field"><span>语言</span><p>' + esc(languageLabel(summary.language)) + '</p></div>' +
+      fields.map(function (entry) {
+        return '<div class="field"><span>' + entry[0] + '</span><p>' + esc(summary[entry[1]] || "未报告") + '</p></div>';
+      }).join("") +
+      '</div>';
+    return html;
+  }
+
+  function evidenceHead(verified, pageText) {
+    return '<div class="evidence-head">' +
+      '<span class="badge ' + (verified ? "verified" : "unverified") + '">' + (verified ? "verified" : "unverified") + '</span>' +
+      '<span class="muted small">' + esc(pageText) + '</span>' +
+      '</div>';
+  }
+
+  function claimCard(claim, filename) {
+    var verified = !!claim.verified;
+    var pageText = claim.page_no ? ("第 " + claim.page_no + " 页") : "页码未定位";
+    var source = filename ? '<span class="evidence-source">' + esc(filename) + '</span>' : "";
+    return '<div class="evidence ' + (verified ? "ok" : "bad") + '">' +
+      evidenceHead(verified, pageText) +
+      (source ? source : "") +
+      '<blockquote>' + esc(claim.quote) + '</blockquote>' +
+      '<p class="claim-text">主张：' + esc(claim.claim) + '</p>' +
+      (verified ? "" : '<p class="muted small">原因：' + esc(claim.reason || "quote_not_found") + "；该证据不进入缺口/选题。</p>") +
+      '</div>';
+  }
+
+  function gapEvidenceCard(evidence) {
+    var verified = evidence.verification_status === "verified";
+    var pageText = evidence.page_no ? ("第 " + evidence.page_no + " 页") : "页码未定位";
+    return '<div class="evidence ' + (verified ? "ok" : "bad") + '">' +
+      evidenceHead(verified, pageText) +
+      '<span class="evidence-source">' + esc(evidence.filename) + (evidence.document_title ? " · " + esc(evidence.document_title) : "") + '</span>' +
+      '<blockquote>' + esc(evidence.quote) + '</blockquote>' +
+      '</div>';
+  }
+
+  function emptyState(title, text) {
+    return '<div class="empty-state"><strong>' + esc(title) + '</strong>' + esc(text) + '</div>';
+  }
+
+  function renderStats() {
+    var results = state.results || {};
+    var stats = results.stats || {
+      document_count: currentDocumentCount(),
+      parsed_count: 0,
+      summary_count: 0,
+      claim_count: 0,
+      verified_claim_count: 0,
+      unverified_claim_count: 0,
+      gap_count: 0,
+      topic_count: 0
+    };
+    var run = results.run || state.run || {};
+    var usage = run.usage || {};
+    var items = [
+      ["文献", String(stats.document_count || 0) + " / 解析 " + String(stats.parsed_count || 0)],
+      ["摘要", String(stats.summary_count || 0)],
+      ["证据", String(stats.verified_claim_count || 0) + " / " + String(stats.claim_count || 0) + " 已核验"],
+      ["缺口", String(stats.gap_count || 0)],
+      ["选题", String(stats.topic_count || 0)],
+      ["调用", String(usage.calls || 0)],
+      ["tokens", String(usage.total_tokens || 0)],
+      ["耗时", usage.elapsed_sec !== undefined ? String(usage.elapsed_sec) + " s" : "—"]
+    ];
+    $("stats").innerHTML = items.map(function (item) {
+      return '<span class="stat">' + item[0] + '<b>' + esc(item[1]) + '</b></span>';
+    }).join("");
+  }
+
+  function renderNotes() {
+    var notes = (state.results && state.results.notes) || [];
+    var box = $("notes");
+    if (!notes.length) {
+      box.classList.add("hidden");
+      box.innerHTML = "";
+      return;
+    }
+    box.classList.remove("hidden");
+    box.innerHTML = '<strong>说明</strong><ul>' + notes.map(function (note) {
+      return "<li>" + esc(note) + "</li>";
+    }).join("") + "</ul>";
+  }
+
+  function renderDocumentsTab() {
+    var panel = $("tab-documents");
+    var results = state.results;
+    if (!results || !results.documents || !results.documents.length) {
+      panel.innerHTML = emptyState("尚未导入文献", "请先上传至少 20 篇文本型 PDF，或使用内置示例文献。");
+      return;
+    }
+    var run = results.run;
+    panel.innerHTML = results.documents.map(function (doc) {
+      var claims = doc.claims || [];
+      var summary = doc.summary;
+      var body = '';
+      if (summary) {
+        body += summaryHtml(summary);
+      } else {
+        body += '<p class="muted small" style="margin:8px 0">' +
+          (run && run.status === "completed" ? "未生成摘要（解析失败或未进入分析）。" : "尚未生成摘要；运行分析后显示。") +
+          '</p>';
+      }
+      body += '<div class="evidence-list"><h5>证据候选（' + claims.length + '）</h5>';
+      if (!claims.length) {
+        body += '<p class="muted small">暂无证据候选。</p>';
+      } else {
+        body += claims.map(function (claim) {
+          return claimCard(claim, doc.filename);
+        }).join("");
+      }
+      body += '</div>';
+      return '<article class="card">' +
+        '<div class="card-head">' +
+          '<div><div class="doc-title">' + esc(doc.title || doc.filename) + '</div>' +
+          '<div class="muted small">' + esc(doc.filename) + ' · ' + doc.page_count + ' 页' +
+            (doc.ocr_used ? ' · <span class="badge">OCR 识别</span>' : '') + '</div></div>' +
+          '<span class="badge ' + docStatusClass(doc.status) + '">' + esc(docStatusLabel(doc.status)) + '</span>' +
+        '</div>' +
+        (doc.error ? '<div class="feedback error">' + esc(doc.error) + '</div>' : "") +
+        body +
+        '</article>';
+    }).join("");
+  }
+
+  function renderGapsTab() {
+    var panel = $("tab-gaps");
+    var results = state.results;
+    var run = results && results.run;
+    var gaps = (results && results.gaps) || [];
+    if (!run) {
+      panel.innerHTML = emptyState("尚未运行分析", "导入至少 20 篇文献并点击开始分析后，研究缺口会显示在这里。");
+      return;
+    }
+    if (run.status === "running" || run.status === "queued") {
+      panel.innerHTML = emptyState("分析进行中", "缺口将在流水线完成后显示；当前进度可在上方查看。");
+      return;
+    }
+    if (!gaps.length) {
+      var detail = run.status === "failed"
+        ? ("分析失败：" + (run.message || "请查看运行信息。"))
+        : "未生成研究缺口：没有足够的、可在原文中核验的证据；系统未凑数。";
+      panel.innerHTML = emptyState("暂无研究缺口", detail);
+      return;
+    }
+    panel.innerHTML = gaps.map(function (gap) {
+      var evidence = gap.evidence || [];
+      return '<article class="card">' +
+        '<div class="card-head">' +
+          '<div><span class="badge type">' + esc(gap.type) + '</span>' +
+          '<h4>' + esc(gap.title) + '</h4></div>' +
+          '<span class="badge conf">置信度 ' + esc(gap.confidence || "未标注") + '</span>' +
+        '</div>' +
+        '<p>' + esc(gap.description) + '</p>' +
+        '<dl class="meta-grid">' +
+          '<div><dt>判定理由</dt><dd>' + esc(gap.reason || "未说明") + '</dd></div>' +
+          '<div><dt>反证 / 冲突</dt><dd>' + esc(gap.counter_evidence || "未发现") + '</dd></div>' +
+          '<div><dt>可能方向</dt><dd>' + esc(gap.possible_direction || "未说明") + '</dd></div>' +
+          '<div><dt>状态</dt><dd>' + esc(gap.status || "open") + '</dd></div>' +
+        '</dl>' +
+        '<div class="evidence-list"><h5>证据（' + evidence.length + '，均已核验）</h5>' +
+          (evidence.length ? evidence.map(gapEvidenceCard).join("") : '<p class="muted small">无证据（不应出现）。</p>') +
+        '</div>' +
+        '</article>';
+    }).join("");
+  }
+
+  function renderTopicsTab() {
+    var panel = $("tab-topics");
+    var results = state.results;
+    var run = results && results.run;
+    var topics = (results && results.topics) || [];
+    if (!run) {
+      panel.innerHTML = emptyState("尚未运行分析", "候选选题将在缺口识别完成后生成。");
+      return;
+    }
+    if (run.status === "running" || run.status === "queued") {
+      panel.innerHTML = emptyState("分析进行中", "候选选题将在缺口识别完成后显示。");
+      return;
+    }
+    if (!topics.length) {
+      var detail = run.status === "failed"
+        ? ("分析失败：" + (run.message || "请查看运行信息。"))
+        : "未生成候选选题：没有关联有效缺口且具备可核验证据的选题；系统未凑数。";
+      panel.innerHTML = emptyState("暂无候选选题", detail);
+      return;
+    }
+    panel.innerHTML = topics.map(function (topic) {
+      var evidence = topic.evidence || [];
+      return '<article class="card">' +
+        '<div class="card-head">' +
+          '<div><span class="badge type">候选选题</span>' +
+          '<h4>' + esc(topic.title) + '</h4>' +
+          '<div class="muted small" style="margin-top:4px">对应缺口：' + esc(topic.gap_title || ("G" + topic.gap_id)) + '</div></div>' +
+          '<span class="badge conf">置信度 ' + esc(topic.confidence || "未标注") + '</span>' +
+        '</div>' +
+        '<dl class="meta-grid">' +
+          '<div><dt>研究问题</dt><dd>' + esc(topic.research_question || "未填写") + '</dd></div>' +
+          '<div><dt>方法</dt><dd>' + esc(topic.methods || "未填写") + '</dd></div>' +
+          '<div><dt>数据来源</dt><dd>' + esc(topic.data_sources || "未填写") + '</dd></div>' +
+          '<div><dt>创新性</dt><dd>' + esc(topic.innovation || "未填写") + '</dd></div>' +
+          '<div><dt>可行性</dt><dd>' + esc(topic.feasibility || "未填写") + '</dd></div>' +
+          '<div><dt>风险</dt><dd>' + esc(topic.risks || "未填写") + '</dd></div>' +
+          '<div><dt>状态</dt><dd>' + esc(topic.status || "candidate") + '</dd></div>' +
+        '</dl>' +
+        '<div class="evidence-list"><h5>证据（' + evidence.length + '，均已核验）</h5>' +
+          (evidence.length ? evidence.map(gapEvidenceCard).join("") : '<p class="muted small">无证据（不应出现）。</p>') +
+        '</div>' +
+        '</article>';
+    }).join("");
+  }
+
+  function renderPlanTab() {
+    var panel = $("tab-plan");
+    if (!state.project) {
+      panel.innerHTML = emptyState("尚未打开项目", "打开项目后可填写研究计划。");
+      return;
+    }
+    var plan = state.plan;
+    if (!plan) {
+      panel.innerHTML = emptyState("研究计划未加载", "点击刷新或重新打开项目。");
+      return;
+    }
+    var topic = plan.topic;
+    var sections = plan.sections || [];
+    var enabled = !!plan.short_draft_enabled;
+    var drafts = state.planShortDrafts || {};
+    var html = '<div class="feedback info"><b>RED-05 条件：</b>短草稿每栏 ≤200 字，标注「AI 草稿，待你改写」；老师确认前不得直接提交。研究思路、创新、论证、结论必须由你本人完成。</div>';
+    if (enabled) {
+      html += '<div class="feedback warn"><b>短草稿已打开（试用条件）：</b>只生成 ≤200 字提示，不生成正文。' +
+        '<div class="actions" style="margin-top:8px"><button id="gen-short-drafts" class="btn" type="button">生成短草稿（≤200 字/栏）</button></div></div>';
+    } else {
+      html += '<div class="feedback"><b>短草稿未启用：</b>RED-05 条件功能默认关闭；请老师确认后再打开。</div>';
+    }
+    if (topic) {
+      html += '<div class="card"><div class="card-head"><div><span class="badge type">AI 候选，待你判断</span><h4>' + esc(topic.title) + '</h4></div></div><p class="muted small">对应缺口：' + esc(topic.gap_title || "") + '</p></div>';
+    } else {
+      html += '<div class="feedback"><b>没有可关联的候选选题。</b>请先完成分析；研究计划默认不生成正文。</div>';
+    }
+    html += sections.map(function (section) {
+      var draft = enabled ? drafts[section.index] : null;
+      var draftHtml = draft
+        ? '<div class="feedback warn" style="margin:8px 0"><b>AI 短草稿（模板，' + draft.length + ' 字）：</b> ' + esc(draft.text) +
+          ' <button class="btn small" type="button" data-adopt-draft="' + section.index + '">采用并改写</button></div>'
+        : "";
+      return '<div class="card"><h4>' + esc(section.title) + '</h4>' +
+        '<p class="muted small">' + esc(section.question) + '</p>' + draftHtml +
+        '<textarea class="plan-note" data-index="' + section.index + '" rows="4" ' +
+        'style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:9px;font:inherit;resize:vertical" ' +
+        'placeholder="请用你自己的话填写；AI 不会代写正文。">' + esc(section.note || "") + '</textarea></div>';
+    }).join("");
+    html += '<div class="actions"><button id="save-plan-btn" class="btn primary" type="button">保存我的填写</button></div>';
+    panel.innerHTML = html;
+    var saveButton = $("save-plan-btn");
+    if (saveButton) { saveButton.addEventListener("click", savePlan); }
+    var generateButton = $("gen-short-drafts");
+    if (generateButton) { generateButton.addEventListener("click", generateShortDrafts); }
+    panel.querySelectorAll("[data-adopt-draft]").forEach(function (button) {
+      button.addEventListener("click", adoptShortDraft);
+    });
+  }
+
+  async function generateShortDrafts() {
+    if (!state.project) { return; }
+    try {
+      var data = await api("/api/projects/" + state.project.id + "/plan/short-drafts", {
+        method: "POST"
+      });
+      state.planShortDrafts = {};
+      (data.drafts || []).forEach(function (draft) {
+        state.planShortDrafts[draft.index] = draft;
+      });
+      renderPlanTab();
+      showToast("短草稿已生成（模板，≤200 字/栏，待你改写）。", "success");
+    } catch (err) {
+      showToast("生成短草稿失败：" + err.message, "error");
+    }
+  }
+
+  function adoptShortDraft(event) {
+    var index = event.currentTarget.getAttribute("data-adopt-draft");
+    var draft = state.planShortDrafts[index];
+    if (!draft) { return; }
+    var area = document.querySelector('.plan-note[data-index="' + index + '"]');
+    if (area) {
+      area.value = draft.text;
+      showToast("已放入填写区；请改写后再保存。", "success");
+    }
+  }
+
+  async function savePlan() {
+    if (!state.project) { return; }
+    var notes = {};
+    document.querySelectorAll(".plan-note").forEach(function (area) {
+      notes[area.getAttribute("data-index")] = area.value || "";
+    });
+    try {
+      state.plan = await api("/api/projects/" + state.project.id + "/plan", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notes: notes })
+      });
+      renderPlanTab();
+      showToast("研究计划已保存。", "success");
+    } catch (err) {
+      showToast("保存研究计划失败：" + err.message, "error");
+    }
+  }
+
+  function renderAiTab() {
+    var panel = $("tab-ai");
+    if (!state.project) {
+      panel.innerHTML = emptyState("尚未打开项目", "打开项目后可查看 AI 使用记录。");
+      return;
+    }
+    var data = state.aiUsage;
+    if (!data) {
+      panel.innerHTML = emptyState("AI 使用记录未加载", "点击刷新或重新打开项目。");
+      return;
+    }
+    var records = data.records || [];
+    var html = '<div class="feedback info"><b>AI 使用留痕：</b>记录模型 / 时间 / 用途 / 输入范围 / 输出摘要；不记录论文正文生成，不记录改写降重。</div>';
+    html += '<div class="card"><h4>AI 使用记录（' + records.length + '）</h4>';
+    if (!records.length) {
+      html += '<p class="muted small">尚无记录；运行 Mock / DeepSeek 后会登记。</p>';
+    } else {
+      html += '<div style="overflow:auto"><table class="table" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>时间</th><th>用途</th><th>Provider</th><th>模型</th><th>输入范围</th><th>输出摘要</th></tr></thead><tbody>' +
+        records.map(function (record) {
+          return '<tr><td>' + esc(record.created_at) + '</td><td>' + esc(record.purpose) + '</td><td>' + esc(record.provider) + '</td><td>' + esc(record.model) + '</td><td>' + esc(record.input_scope) + '</td><td>' + esc(record.output_summary) + '</td></tr>';
+        }).join("") + '</tbody></table></div>';
+    }
+    html += '</div>';
+    html += '<div class="card"><h4>AI 使用声明（模板）</h4><pre style="white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;font-size:12px">' + esc(data.declaration || "") + '</pre><div class="actions"><button id="download-ai-decl" class="btn ghost" type="button">下载 AI 使用声明</button></div></div>';
+    panel.innerHTML = html;
+    var button = $("download-ai-decl");
+    if (button) { button.addEventListener("click", downloadAiDeclaration); }
+  }
+
+  async function downloadAiDeclaration() {
+    if (!state.project) { return; }
+    try {
+      var response = await fetch("/api/projects/" + state.project.id + "/ai-declaration");
+      if (!response.ok) { throw new Error("HTTP " + response.status); }
+      var blob = await response.blob();
+      downloadBlob(blob, "project_" + state.project.id + "_ai_declaration.md");
+      showToast("AI 使用声明已下载。", "success");
+    } catch (err) {
+      showToast("下载声明失败：" + err.message, "error");
+    }
+  }
+
+  async function downloadEvidencePack() {
+    if (!state.project) { showToast("请先打开一个项目。", "error"); return; }
+    try {
+      var response = await fetch("/api/projects/" + state.project.id + "/evidence-pack");
+      if (!response.ok) { throw new Error("HTTP " + response.status); }
+      var blob = await response.blob();
+      downloadBlob(blob, "project_" + state.project.id + "_evidence_pack.html");
+      showToast("证据包已下载。", "success");
+    } catch (err) {
+      showToast("下载证据包失败：" + err.message, "error");
+    }
+  }
+
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  async function loadPlanAndUsage(projectId) {
+    try {
+      var values = await Promise.all([
+        api("/api/projects/" + projectId + "/plan"),
+        api("/api/projects/" + projectId + "/ai-usage")
+      ]);
+      state.plan = values[0];
+      state.planShortDrafts = {};
+      state.aiUsage = values[1];
+    } catch (err) {
+      state.plan = null;
+      state.planShortDrafts = {};
+      state.aiUsage = null;
+    }
+    renderPlanTab();
+    renderAiTab();
+  }
+
+  async function loadQuota() {
+    try {
+      state.quota = await api("/api/quota");
+    } catch (err) {
+      state.quota = null;
+    }
+    var hint = $("quota-hint");
+    if (!hint) { return; }
+    if (!state.quota) {
+      hint.textContent = "额度：无法获取（不影响 Mock 分析）。";
+    } else if (state.quota.unlimited) {
+      hint.textContent = "额度：不限（管理员可设置按用户周期额度）";
+    } else {
+      hint.textContent = "额度：已用 ¥" + Number(state.quota.used_cny).toFixed(2) +
+        " / ¥" + Number(state.quota.amount_cny).toFixed(2) +
+        "（" + (state.quota.period === "monthly" ? "按用户周期" : "总额度") + "）";
+    }
+  }
+
+  async function editQuota() {
+    var current = state.quota || {};
+    var amount = window.prompt("设置后台额度（人民币，0 = 不限）：", current.amount_cny || 0);
+    if (amount === null) { return; }
+    var period = window.prompt("额度周期：monthly（按用户周期）或 total（总额度）", current.period || "monthly");
+    if (period === null) { period = current.period || "monthly"; }
+    try {
+      state.quota = await api("/api/quota", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount_cny: Number(amount), period: period })
+      });
+      await loadQuota();
+      showToast("额度已更新。", "success");
+    } catch (err) {
+      showToast("更新额度失败：" + err.message, "error");
+    }
+  }
+
+  function switchTab(name) {
+    state.activeTab = name;
+    var tabs = document.querySelectorAll(".tab");
+    tabs.forEach(function (button) {
+      var active = button.getAttribute("data-tab") === name;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    ["documents", "gaps", "topics", "plan", "ai"].forEach(function (key) {
+      var panel = $("tab-" + key);
+      if (panel) { panel.classList.toggle("hidden", key !== name); }
+    });
+  }
+
+  function renderResults() {
+    renderStats();
+    renderNotes();
+    renderDocumentsTab();
+    renderGapsTab();
+    renderTopicsTab();
+    renderPlanTab();
+    renderAiTab();
+    switchTab(state.activeTab);
+  }
+
+  function resetWorkspace() {
+    clearPolling();
+    state.project = null;
+    state.detail = null;
+    state.results = null;
+    state.run = null;
+    $("project-view").classList.add("hidden");
+    $("welcome").classList.remove("hidden");
+    renderProjectList();
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
+
+  async function openProject(projectId) {
+    clearPolling();
+    try {
+      var detail = await api("/api/projects/" + projectId);
+      var results = await api("/api/projects/" + projectId + "/results");
+      var run = await api("/api/projects/" + projectId + "/run");
+      state.project = detail.project;
+      state.detail = detail;
+      state.results = results;
+      state.run = run;
+      if (window.location.hash !== "#project-" + projectId) {
+        history.replaceState(null, "", "#project-" + projectId);
+      }
+      $("welcome").classList.add("hidden");
+      $("project-view").classList.remove("hidden");
+      hideFeedback($("upload-feedback"));
+      hideFeedback($("run-error"));
+      $("paper-input").value = "";
+      if (!state.providerTouched && state.health) {
+        $("provider-select").value = state.health.default_provider || "mock";
+      }
+      renderProjectDetail();
+      renderResults();
+      renderRunStatus();
+      renderProjectList();
+      await loadPlanAndUsage(projectId);
+      await loadQuota();
+      if (run.status === "running" || run.status === "queued") {
+        startPolling();
+      }
+    } catch (err) {
+      showToast("打开项目失败：" + err.message, "error");
+      resetWorkspace();
+    }
+  }
+
+  async function reloadProjectData() {
+    if (!state.project) { return; }
+    var projectId = state.project.id;
+    var values = await Promise.all([
+      api("/api/projects/" + projectId),
+      api("/api/projects/" + projectId + "/results"),
+      api("/api/projects/" + projectId + "/run")
+    ]);
+    if (!state.project || state.project.id !== projectId) { return; }
+    state.detail = values[0];
+    state.results = values[1];
+    state.run = values[2];
+    state.project = values[0].project;
+    renderProjectDetail();
+    renderResults();
+    renderRunStatus();
+    await loadPlanAndUsage(projectId);
+    await loadQuota();
+  }
+
+  async function pollRun() {
+    if (!state.project) { return; }
+    var projectId = state.project.id;
+    try {
+      var run = await api("/api/projects/" + projectId + "/run");
+      if (!state.project || state.project.id !== projectId) { return; }
+      state.run = run;
+      renderRunStatus();
+      if (run.status === "completed" || run.status === "failed") {
+        clearPolling();
+        await reloadProjectData();
+        try { await loadProjects(); } catch (err) { /* ignore list refresh errors */ }
+        showToast(
+          run.status === "completed" ? "分析完成，结果已更新。" : ("分析失败：" + (run.message || "请查看原因")),
+          run.status === "completed" ? "success" : "error"
+        );
+      }
+    } catch (err) {
+      clearPolling();
+      showToast("获取运行状态失败：" + err.message, "error");
+    }
+  }
+
+  async function handleCreateProject(event) {
+    event.preventDefault();
+    var name = $("project-name").value.trim();
+    var direction = $("project-direction").value.trim();
+    if (!name) {
+      showToast("请填写项目名称。", "error");
+      return;
+    }
+    var button = $("create-project-btn");
+    button.disabled = true;
+    try {
+      var project = await api("/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name, direction: direction })
+      });
+      $("project-name").value = "";
+      $("project-direction").value = "";
+      await loadProjects();
+      await openProject(project.id);
+      showToast("项目已创建。", "success");
+    } catch (err) {
+      showToast("创建项目失败：" + err.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function deleteProjectById(projectId, projectName) {
+    var label = projectName || ("项目 " + projectId);
+    if (!window.confirm("确认删除项目「" + label + "」及其全部文献与结果？此操作不可恢复。")) {
+      return;
+    }
+    try {
+      await api("/api/projects/" + projectId, { method: "DELETE" });
+      if (state.project && state.project.id === projectId) {
+        resetWorkspace();
+      }
+      await loadProjects();
+      showToast("项目已删除。", "success");
+    } catch (err) {
+      showToast("删除失败：" + err.message, "error");
+    }
+  }
+
+  async function handleUpload(event) {
+    var input = event.target;
+    var files = Array.prototype.slice.call(input.files || []);
+    if (!state.project || !files.length) {
+      input.value = "";
+      return;
+    }
+    var feedback = $("upload-feedback");
+    showFeedback(feedback, "正在上传 " + files.length + " 个文件…", "info");
+    var form = new FormData();
+    files.forEach(function (file) { form.append("files", file, file.name); });
+    try {
+      var response = await api("/api/projects/" + state.project.id + "/papers", {
+        method: "POST",
+        body: form
+      });
+      var lines = ["上传成功 " + response.uploaded.length + " 个文件。"];
+      if (response.failed.length) {
+        lines.push("失败 " + response.failed.length + " 个：");
+        response.failed.forEach(function (item) {
+          lines.push("- " + item.filename + "：" + item.reason);
+        });
+      }
+      showFeedback(feedback, lines.join("\n"), response.failed.length ? "error" : "success");
+      await reloadProjectData();
+      try { await loadProjects(); } catch (err) { /* ignore list refresh errors */ }
+    } catch (err) {
+      showFeedback(feedback, "上传失败：" + err.message, "error");
+      showToast("上传失败：" + err.message, "error");
+    } finally {
+      input.value = "";
+      updateRunButton();
+    }
+  }
+
+  async function useSamplePapers() {
+    if (!state.project) { return; }
+    var button = $("sample-btn");
+    var feedback = $("upload-feedback");
+    button.disabled = true;
+    showFeedback(feedback, "正在复制内置示例文献…", "info");
+    try {
+      var response = await api("/api/projects/" + state.project.id + "/sample", {
+        method: "POST"
+      });
+      var lines = ["已复制 " + response.copied + " 篇示例文献。"];
+      if (response.skipped) {
+        lines.push("跳过 " + response.skipped + " 篇重复文献。");
+      }
+      if (response.failed.length) {
+        lines.push("失败 " + response.failed.length + " 篇：");
+        response.failed.forEach(function (item) {
+          lines.push("- " + item.filename + "：" + item.reason);
+        });
+      }
+      showFeedback(feedback, lines.join("\n"), response.failed.length ? "error" : "success");
+      await reloadProjectData();
+      try { await loadProjects(); } catch (err) { /* ignore list refresh errors */ }
+    } catch (err) {
+      showFeedback(feedback, "示例文献导入失败：" + err.message, "error");
+      showToast("示例文献导入失败：" + err.message, "error");
+    } finally {
+      button.disabled = false;
+      updateRunButton();
+    }
+  }
+
+  async function startAnalysis() {
+    if (!state.project) { return; }
+    var provider = $("provider-select").value;
+    if (provider === "deepseek" && !(state.health && state.health.provider_configured)) {
+      showToast("未配置 DEEPSEEK_API_KEY，无法使用 DeepSeek。", "error");
+      return;
+    }
+    var button = $("run-btn");
+    button.disabled = true;
+    hideFeedback($("run-error"));
+    try {
+      var run = await api("/api/projects/" + state.project.id + "/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: provider })
+      });
+      state.run = run;
+      renderRunStatus();
+      startPolling();
+      showToast("分析已启动，正在处理…", "info");
+      try { await loadProjects(); } catch (err) { /* ignore list refresh errors */ }
+    } catch (err) {
+      showFeedback($("run-error"), "无法启动分析：" + err.message, "error");
+      showToast("无法启动分析：" + err.message, "error");
+    } finally {
+      updateRunButton();
+    }
+  }
+
+  async function downloadExport(format) {
+    if (!state.project) {
+      showToast("请先打开一个项目。", "error");
+      return;
+    }
+    try {
+      var response = await fetch("/api/projects/" + state.project.id + "/export?format=" + encodeURIComponent(format));
+      if (!response.ok) {
+        var data = await response.json().catch(function () { return null; });
+        throw new Error(data && data.detail ? data.detail : ("HTTP " + response.status));
+      }
+      var blob = await response.blob();
+      var url = URL.createObjectURL(blob);
+      var anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "project_" + state.project.id + "_results." + format;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      showToast("已导出 " + format.toUpperCase() + "。", "success");
+    } catch (err) {
+      showToast("导出失败：" + err.message, "error");
+    }
+  }
+
+  async function refreshAll() {
+    await loadHealth();
+    try {
+      await loadProjects();
+    } catch (err) {
+      showToast("加载项目失败：" + err.message, "error");
+    }
+    if (state.project) {
+      try {
+        await reloadProjectData();
+      } catch (err) {
+        showToast("刷新项目失败：" + err.message, "error");
+      }
+    } else {
+      var hashId = parseHash();
+      if (hashId) { await openProject(hashId); }
+    }
+    showToast("已刷新。", "success");
+  }
+
+  function handleHashChange() {
+    var projectId = parseHash();
+    if (projectId) {
+      if (!state.project || state.project.id !== projectId) {
+        openProject(projectId);
+      }
+    } else if (state.project) {
+      resetWorkspace();
+    }
+  }
+
+  $("create-project-form").addEventListener("submit", handleCreateProject);
+  $("project-list").addEventListener("click", function (event) {
+    var openButton = event.target.closest("[data-open-project]");
+    if (openButton) {
+      openProject(Number(openButton.getAttribute("data-open-project")));
+      return;
+    }
+    var deleteButton = event.target.closest("[data-delete-project]");
+    if (deleteButton) {
+      deleteProjectById(
+        Number(deleteButton.getAttribute("data-delete-project")),
+        deleteButton.getAttribute("data-project-name") || ""
+      );
+    }
+  });
+  $("reload-project").addEventListener("click", async function () {
+    try {
+      await loadHealth();
+      await loadProjects();
+      await reloadProjectData();
+      showToast("数据已刷新。", "success");
+    } catch (err) {
+      showToast("刷新失败：" + err.message, "error");
+    }
+  });
+  $("delete-project").addEventListener("click", function () {
+    if (state.project) {
+      deleteProjectById(state.project.id, state.project.name);
+    }
+  });
+  $("paper-input").addEventListener("change", handleUpload);
+  $("sample-btn").addEventListener("click", useSamplePapers);
+  $("provider-select").addEventListener("change", function () {
+    state.providerTouched = true;
+    updateProviderHint();
+  });
+  $("run-btn").addEventListener("click", startAnalysis);
+  $("export-json").addEventListener("click", function () { downloadExport("json"); });
+  $("export-md").addEventListener("click", function () { downloadExport("md"); });
+  $("export-evidence").addEventListener("click", downloadEvidencePack);
+  $("quota-edit").addEventListener("click", editQuota);
+  $("refresh-all").addEventListener("click", refreshAll);
+  document.querySelectorAll(".tab").forEach(function (button) {
+    button.addEventListener("click", function () {
+      switchTab(button.getAttribute("data-tab"));
+    });
+  });
+  window.addEventListener("hashchange", handleHashChange);
+
+  async function init() {
+    await loadHealth();
+    try {
+      await loadProjects();
+    } catch (err) {
+      showToast("加载项目失败：" + err.message, "error");
+    }
+    var projectId = parseHash();
+    if (projectId) {
+      await openProject(projectId);
+    } else {
+      updateProviderHint();
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

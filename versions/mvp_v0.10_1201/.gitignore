@@ -1,0 +1,9 @@
+.venv/
+.deepseek_key
+.model_config.json
+__pycache__/
+*.pyc
+.pytest_cache/
+data/app.db
+data/app.db-*
+data/uploads/

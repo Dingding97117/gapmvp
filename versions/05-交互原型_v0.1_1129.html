@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文献缺口与选题助手 · 交互原型 v0.1</title>
+<style>
+:root{
+  --bg:#f3f6fb; --surface:#ffffff; --surface-2:#f8fafc; --ink:#12203a; --muted:#64748b;
+  --line:#e2e8f0; --line-2:#cbd5e1; --brand:#1d4ed8; --brand-2:#0f766e; --brand-soft:#eff6ff;
+  --accent:#b45309; --accent-soft:#fffbeb; --danger:#b91c1c; --danger-soft:#fef2f2;
+  --ok:#047857; --ok-soft:#ecfdf5; --purple:#6d28d9; --purple-soft:#f5f3ff;
+  --shadow:0 10px 30px rgba(15,23,42,.08); --shadow-sm:0 2px 8px rgba(15,23,42,.06);
+  --radius:14px; --radius-sm:10px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:var(--brand)}
+h1,h2,h3,h4,p{margin:0}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.tiny{font-size:11px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.row{display:flex;align-items:center;gap:10px}
+.between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.stack{display:flex;flex-direction:column;gap:12px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:1100px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.grid2,.grid3,.grid4{grid-template-columns:1fr}}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line-2);background:var(--surface);padding:8px 13px;border-radius:9px;font-weight:600;font-size:13px;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:#94a3b8;background:#f8fafc}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:#1e40af}
+.btn.teal{background:var(--brand-2);border-color:var(--brand-2);color:#fff}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{background:#f1f5f9;color:var(--ink)}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.danger:hover{background:#991b1b}
+.btn.soft{background:var(--brand-soft);border-color:#bfdbfe;color:#1e40af}
+.btn.soft:hover{background:#dbeafe}
+.btn.warn{background:var(--accent-soft);border-color:#fde68a;color:#92400e}
+.btn.sm{padding:5px 9px;font-size:12px;border-radius:8px}
+.btn.xs{padding:3px 7px;font-size:11px;border-radius:7px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.icon-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;color:var(--muted)}
+.icon-btn:hover{background:#f1f5f9;color:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);padding:6px 10px;border-radius:999px;font-size:12px;font-weight:600;color:#334155}
+.pill:hover{border-color:#94a3b8}
+
+/* login */
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:30px;background:
+ radial-gradient(1000px 500px at 10% 0%,#dbeafe 0%,transparent 55%),
+ radial-gradient(900px 500px at 100% 100%,#ccfbf1 0%,transparent 50%),var(--bg)}
+.login-card{width:100%;max-width:980px;display:grid;grid-template-columns:1.1fr .9fr;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+.login-left{padding:38px 40px;background:linear-gradient(160deg,#0f172a,#1e3a8a 60%,#0f766e);color:#fff;display:flex;flex-direction:column;justify-content:space-between;min-height:520px}
+.login-left .kicker{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#bfdbfe;font-weight:700}
+.login-left h1{font-size:30px;line-height:1.25;margin:14px 0 10px}
+.login-left p{color:#dbeafe;line-height:1.7}
+.login-features{display:flex;flex-direction:column;gap:12px;margin-top:26px}
+.login-feature{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#e0f2fe}
+.login-feature b{display:block;color:#fff;font-size:13px}
+.login-right{padding:40px 40px;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.login-right h2{font-size:22px}
+.login-right .sub{color:var(--muted);font-size:13px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12px;font-weight:700;color:#475569}
+.field input,.field select,.field textarea{border:1px solid var(--line-2);background:#fff;border-radius:9px;padding:9px 11px;outline:none;font-size:13px}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(29,78,216,.12)}
+.field textarea{resize:vertical;min-height:76px}
+.login-hint{background:var(--brand-soft);border:1px solid #bfdbfe;color:#1e40af;border-radius:10px;padding:9px 11px;font-size:12px}
+.login-demo{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:820px){.login-card{grid-template-columns:1fr}.login-left{min-height:auto;padding:28px}.login-right{padding:28px}}
+
+/* shell */
+.app{display:flex;min-height:100vh}
+.sidebar{width:232px;flex:0 0 232px;background:#0b1220;color:#cbd5e1;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:10px;padding:18px 18px 12px;color:#fff}
+.brand .logo{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#38bdf8,#2dd4bf);display:grid;place-items:center;font-weight:800;color:#0b1220;font-size:13px}
+.brand b{font-size:14px;letter-spacing:.02em}
+.brand .ver{font-size:10px;color:#94a3b8;margin-left:auto;border:1px solid #334155;border-radius:999px;padding:2px 6px}
+.nav{display:flex;flex-direction:column;gap:4px;padding:10px 12px;overflow:auto}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border-radius:9px;color:#cbd5e1;font-size:13px;font-weight:600}
+.nav-item:hover{background:#111c31;color:#fff}
+.nav-item.active{background:#16233b;color:#fff;box-shadow:inset 3px 0 0 #2dd4bf}
+.nav-item .num{width:20px;height:20px;border-radius:6px;background:#1e293b;color:#94a3b8;display:grid;place-items:center;font-size:11px;font-weight:800}
+.nav-item.active .num{background:#2dd4bf;color:#0b1220}
+.nav-label{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#64748b;padding:14px 10px 4px;font-weight:800}
+.sidebar-foot{margin-top:auto;padding:14px 16px;border-top:1px solid #1e293b;display:flex;align-items:center;gap:10px}
+.avatar{width:30px;height:30px;border-radius:50%;background:#1e293b;color:#e2e8f0;display:grid;place-items:center;font-weight:800;font-size:12px;border:1px solid #334155}
+.sidebar-foot .who{font-size:12px;color:#e2e8f0;font-weight:700;line-height:1.2}
+.sidebar-foot .role{font-size:10px;color:#94a3b8}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:58px;background:rgba(255,255,255,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 20px;position:sticky;top:0;z-index:20}
+.crumb{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.mode-toggle{display:inline-flex;background:#eef2f7;border:1px solid var(--line);border-radius:10px;padding:3px}
+.mode-toggle button{padding:5px 10px;border-radius:7px;font-size:12px;font-weight:800;color:#64748b}
+.mode-toggle button.active{background:#fff;color:var(--brand);box-shadow:var(--shadow-sm)}
+.content{padding:22px 24px 60px;max-width:1480px;width:100%;margin:0 auto}
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.page-head h2{font-size:22px;letter-spacing:-.01em}
+.page-head .sub{color:var(--muted);font-size:13px;margin-top:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm)}
+.card-pad{padding:18px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line)}
+.card-head h3{font-size:14px}
+.card-head .sub{font-size:12px;color:var(--muted);margin-top:2px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow-sm)}
+.stat .v{font-size:26px;font-weight:850;letter-spacing:-.02em;margin-top:4px}
+.stat .l{font-size:12px;color:var(--muted);font-weight:700}
+.badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:800;border:1px solid transparent;white-space:nowrap}
+.badge.blue{background:#eff6ff;color:#1e40af;border-color:#bfdbfe}
+.badge.green{background:var(--ok-soft);color:var(--ok);border-color:#a7f3d0}
+.badge.amber{background:var(--accent-soft);color:var(--accent);border-color:#fde68a}
+.badge.red{background:var(--danger-soft);color:var(--danger);border-color:#fecaca}
+.badge.purple{background:var(--purple-soft);color:var(--purple);border-color:#ddd6fe}
+.badge.gray{background:#f1f5f9;color:#475569;border-color:#e2e8f0}
+.divider{height:1px;background:var(--line);margin:14px 0}
+.empty{border:1px dashed var(--line-2);background:var(--surface-2);border-radius:var(--radius);padding:34px 22px;text-align:center;color:var(--muted)}
+.empty h3{color:var(--ink);font-size:15px;margin-bottom:6px}
+.empty p{font-size:12.5px;max-width:520px;margin:0 auto 14px}
+
+/* dashboard */
+.project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:1000px){.project-grid{grid-template-columns:1fr}}
+.project-card{padding:18px;display:flex;flex-direction:column;gap:10px}
+.project-card h3{font-size:15px}
+.project-card .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.project-card .actions{display:flex;gap:8px;margin-top:auto;padding-top:6px}
+
+/* workspace */
+.workspace{display:flex;gap:18px;align-items:flex-start}
+.work-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
+.right-panel{width:340px;flex:0 0 340px;position:sticky;top:76px;max-height:calc(100vh - 100px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);overflow:hidden}
+.right-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.right-head b{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#475569}
+.right-body{padding:14px;overflow:auto;flex:1}
+.right-collapsed{width:44px;flex:0 0 44px;position:sticky;top:76px}
+.right-collapsed button{width:44px;height:120px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:var(--shadow-sm);writing-mode:vertical-rl;font-size:12px;font-weight:800;color:#475569}
+@media(max-width:1180px){.right-panel{display:none}.right-collapsed{display:none}}
+.step-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:2px}
+.step-head .step-no{font-size:11px;font-weight:900;letter-spacing:.12em;color:var(--brand);text-transform:uppercase}
+.step-head h2{font-size:21px;margin-top:2px}
+.step-actions{display:flex;gap:8px}
+.step-bar{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 14px}
+.step-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--line);background:#fff;border-radius:999px;font-size:11px;font-weight:800;color:#64748b}
+.step-chip.active{border-color:#bfdbfe;background:var(--brand-soft);color:#1e40af}
+.step-chip.done{border-color:#a7f3d0;background:var(--ok-soft);color:var(--ok)}
+.file-row,.search-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.file-row:last-child,.search-row:last-child{border-bottom:0}
+.file-ico{width:34px;height:34px;border-radius:9px;background:#f1f5f9;display:grid;place-items:center;font-size:11px;font-weight:900;color:#475569;flex:0 0 34px}
+.file-name{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-meta{font-size:11px;color:var(--muted);margin-top:2px}
+.scroll{max-height:360px;overflow:auto}
+.scroll-tall{max-height:520px;overflow:auto}
+.table{width:100%;border-collapse:collapse;font-size:12.5px}
+.table th{position:sticky;top:0;background:#f8fafc;text-align:left;font-size:11px;letter-spacing:.04em;color:#64748b;text-transform:uppercase;padding:8px 10px;border-bottom:1px solid var(--line);z-index:1}
+.table td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.table tr:last-child td{border-bottom:0}
+.table tbody tr:hover{background:#f8fafc}
+.progress-track{height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#2563eb,#0d9488);border-radius:999px;transition:width .4s}
+.stage-list{display:flex;flex-direction:column;gap:7px}
+.stage{display:flex;align-items:center;gap:8px;font-size:12px;color:#64748b}
+.stage .dot{width:18px;height:18px;border-radius:50%;border:1px solid var(--line-2);background:#fff;display:grid;place-items:center;font-size:10px;color:#64748b;flex:0 0 18px}
+.stage.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}
+.stage.current .dot{background:var(--brand);border-color:var(--brand);color:#fff}
+.stage.current{color:var(--ink);font-weight:800}
+
+/* gaps / topics / evidence */
+.gap-card{padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:10px}
+.gap-card:last-child{margin-bottom:0}
+.gap-title{font-size:14px;font-weight:800;margin:6px 0 4px}
+.evidence-chip{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--surface-2);border-radius:9px;padding:7px 9px;margin-top:7px}
+.evidence-chip .paper{font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.evidence-chip .loc{font-size:10.5px;color:var(--muted)}
+.topic-card{padding:16px;border:1px solid var(--line);border-radius:12px;background:#fff;display:flex;flex-direction:column;gap:8px}
+.topic-card.selected{border-color:#5eead4;box-shadow:0 0 0 3px rgba(13,148,136,.1)}
+.topic-card.excluded{opacity:.62}
+.topic-title{font-size:14.5px;font-weight:800;line-height:1.45}
+.topic-field{font-size:12px;color:#475569}
+.topic-field b{color:var(--ink)}
+.filter-bar{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.chip-btn{padding:5px 9px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:11.5px;font-weight:800;color:#64748b}
+.chip-btn.active{background:var(--ink);border-color:var(--ink);color:#fff}
+.compare-bar{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#0f172a;color:#e2e8f0;border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.compare-bar .btn{background:#1e293b;border-color:#334155;color:#fff}
+.pdf-mock{background:#eef2f7;border-radius:12px;padding:14px;margin:10px 0}
+.pdf-page{background:#fff;border:1px solid var(--line);border-radius:8px;padding:22px;min-height:230px;box-shadow:var(--shadow-sm);font-family:Georgia,"Songti SC",serif;line-height:1.9;font-size:13px}
+.pdf-page .pdf-head{font-family:system-ui,sans-serif;font-size:10px;color:#94a3b8;display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:14px}
+.pdf-page mark{background:#fef08a;padding:0 2px;border-radius:3px}
+.pdf-page mark.pulse{animation:pulse 1.1s ease 2}
+@keyframes pulse{0%,100%{background:#fef08a}50%{background:#fca5a5}}
+.timeline{display:flex;flex-direction:column;gap:0}
+.timeline-item{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.timeline-item:last-child{border-bottom:0}
+.timeline-dot{width:9px;height:9px;border-radius:50%;background:var(--brand);margin-top:5px;flex:0 0 9px}
+.chat-box{display:flex;flex-direction:column;height:440px}
+.chat-scroll{flex:1;overflow:auto;padding:2px 2px 8px;display:flex;flex-direction:column;gap:9px}
+.msg{max-width:92%;padding:9px 11px;border-radius:12px;font-size:12.5px;line-height:1.55}
+.msg.assistant{background:#f1f5f9;color:#1e293b;border-bottom-left-radius:4px;align-self:flex-start}
+.msg.user{background:var(--brand);color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
+.chat-chips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 0}
+.chat-form{display:flex;gap:7px;border-top:1px solid var(--line);padding-top:9px}
+.chat-form input{flex:1;border:1px solid var(--line-2);border-radius:9px;padding:8px 10px;outline:none;font-size:12.5px}
+.chat-form input:focus{border-color:var(--brand)}
+
+/* editor */
+.editor-section{border:1px solid var(--line);border-radius:11px;background:#fff;margin-bottom:10px;overflow:hidden}
+.editor-head{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.editor-head .n{width:20px;height:20px;border-radius:6px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:10px;font-weight:900}
+.editor-head b{font-size:12.5px}
+.editor-section textarea{width:100%;border:0;outline:none;padding:12px;font-size:13px;line-height:1.75;resize:vertical;min-height:96px;background:#fff}
+.draft-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap}
+.tab{padding:9px 12px;border-bottom:2px solid transparent;font-size:12.5px;font-weight:800;color:#64748b;margin-bottom:-1px}
+.tab.active{color:var(--brand);border-bottom-color:var(--brand)}
+.tab:hover{color:var(--ink)}
+
+/* modal / toast */
+#modal-root{position:fixed;inset:0;z-index:100;pointer-events:none}
+.modal-backdrop{position:absolute;inset:0;background:rgba(15,23,42,.42);display:grid;place-items:center;padding:24px;pointer-events:auto;backdrop-filter:blur(2px)}
+.modal{width:min(620px,100%);max-height:86vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 30px 80px rgba(2,6,23,.35);border:1px solid var(--line)}
+.modal.wide{width:min(900px,100%)}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2}
+.modal-head h3{font-size:15px}
+.modal-body{padding:18px;font-size:13px;line-height:1.6}
+.modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:13px 18px;border-top:1px solid var(--line);background:var(--surface-2);position:sticky;bottom:0}
+.toast-root{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{background:#0f172a;color:#fff;padding:9px 14px;border-radius:10px;font-size:12.5px;box-shadow:var(--shadow);animation:toastIn .2s ease;max-width:80vw}
+.toast.success{background:#065f46}
+.toast.error{background:#991b1b}
+.toast.warn{background:#92400e}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.fab{position:fixed;right:18px;bottom:18px;z-index:60;background:#0f172a;color:#fff;border-radius:999px;padding:10px 14px;font-size:12px;font-weight:800;box-shadow:0 10px 28px rgba(15,23,42,.28)}
+.fab:hover{background:#1e293b}
+.alert{border-radius:10px;padding:10px 12px;font-size:12.5px;border:1px solid}
+.alert.info{background:var(--brand-soft);border-color:#bfdbfe;color:#1e40af}
+.alert.warn{background:var(--accent-soft);border-color:#fde68a;color:#92400e}
+.alert.danger{background:var(--danger-soft);border-color:#fecaca;color:#991b1b}
+.alert.ok{background:var(--ok-soft);border-color:#a7f3d0;color:#065f46}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:12.5px}
+.kv .k{color:var(--muted);font-weight:700}
+.checkline{display:flex;gap:9px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.checkline:last-child{border-bottom:0}
+.checkline input{margin-top:2px}
+.switch{width:40px;height:22px;border-radius:999px;background:#cbd5e1;position:relative;transition:.2s;flex:0 0 40px}
+.switch:after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:var(--ok)}
+.switch.on:after{left:20px}
+.copy-code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#f1f5f9;border:1px solid var(--line);padding:3px 7px;border-radius:7px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div class="toast-root" id="toast-root"></div>
+<div id="js-errors" hidden style="position:fixed;left:10px;bottom:10px;z-index:300;max-width:60vw;background:#7f1d1d;color:#fff;font:12px/1.4 monospace;padding:8px;border-radius:8px;white-space:pre-wrap"></div>
+<pre id="selftest-json" hidden></pre>
+<script>
+"use strict";
+
+/* ---------------- utils ---------------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = (p = "id") => p + "-" + Math.random().toString(36).slice(2, 8);
+const fmtSize = (n) => n > 1024 * 1024 ? (n / 1024 / 1024).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+const nowStr = () => new Date().toLocaleString("zh-CN", { hour12: false });
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const download = (filename, content, type = "text/plain;charset=utf-8") => {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1200);
+};
+function toast(msg, type = "info") {
+  const root = $("#toast-root");
+  const el = document.createElement("div");
+  el.className = "toast " + type;
+  el.textContent = msg;
+  root.appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity .2s"; setTimeout(() => el.remove(), 220); }, 2600);
+}
+
+/* ---------------- demo data ---------------- */
+const DEMO_FILES = [
+  "RAG_for_Scientific_Review_2024.pdf", "中文文献综述自动生成方法_2023.pdf", "Citation_Context_Classification_2022.pdf",
+  "跨库引用证据链研究_2024.pdf", "Academic_Writing_Assistant_Eval_2023.pdf", "研究缺口识别综述_2022.pdf",
+  "LLM_Literature_Review_Benchmark_2025.pdf", "中英混合文献检索_2024.pdf", "Evidence_Grounded_Topic_Generation_2024.pdf",
+  "导师审阅工作流研究_2023.pdf", "RAG_Citation_Consistency_2025.pdf", "生成式AI学术写作风险_2024.pdf",
+  "Scientific_Claim_Verification_2023.pdf", "中文论文引用规范_2022.pdf", "Research_Gap_Taxonomy_2021.pdf",
+  "Long_Context_Literature_Analysis_2024.pdf", "Reviewer_in_the_Loop_2023.pdf", "学术文献结构化抽取_2025.pdf",
+  "Topic_Ideation_Evaluation_2024.pdf", "AI_Research_Assistant_User_Study_2022.pdf"
+];
+const DEMO_PAPERS = [
+  ["Retrieval-Augmented Generation for Scientific Literature Review", 2024, "EN", "RAG / 实验", "已解析"],
+  ["中文文献综述自动生成方法研究", 2023, "ZH", "综述生成 / 案例", "已解析"],
+  ["Citation Context Classification for Research Gap Discovery", 2022, "EN", "引用分类 / 监督学习", "已解析"],
+  ["跨库引用证据链研究：以中英文献为例", 2024, "ZH", "证据链 / 访谈", "已解析"],
+  ["Academic Writing Assistant Evaluation", 2023, "EN", "用户研究", "已解析"],
+  ["研究缺口识别综述", 2022, "ZH", "系统综述", "已解析"],
+  ["LLM Literature Review Benchmark", 2025, "EN", "基准 / 评测", "已解析"],
+  ["中英混合文献检索与对齐", 2024, "ZH", "检索 / 对齐", "已解析"],
+  ["Evidence-Grounded Topic Generation", 2024, "EN", "选题生成 / 实验", "已解析"],
+  ["导师审阅工作流研究", 2023, "ZH", "工作流 / 访谈", "已解析"],
+  ["RAG Citation Consistency", 2025, "EN", "引用一致性 / 实验", "已解析"],
+  ["生成式 AI 学术写作风险", 2024, "ZH", "风险分析", "已解析"],
+  ["Scientific Claim Verification", 2023, "EN", "事实核验", "已解析"],
+  ["中文论文引用规范与格式", 2022, "ZH", "规范 / 案例", "已解析"],
+  ["Research Gap Taxonomy", 2021, "EN", "缺口分类", "已解析"],
+  ["Long-Context Literature Analysis", 2024, "EN", "长文本 / 实验", "已解析"],
+  ["Reviewer-in-the-Loop", 2023, "EN", "人机协作", "已解析"],
+  ["学术文献结构化抽取", 2025, "ZH", "信息抽取", "已解析"],
+  ["Topic Ideation Evaluation", 2024, "EN", "选题评估", "已解析"],
+  ["AI Research Assistant User Study", 2022, "EN", "用户研究", "已解析"]
+];
+const DEMO_GAPS = [
+  {
+    id: "g1", type: "方法缺口", confidence: "高",
+    title: "中英混合文献的跨库证据链不足",
+    desc: "现有工具能分别检索中英文文献，但很少把中文库与英文库的引用证据对齐到同一条缺口上，导师难以核对跨语言证据。",
+    reason: "3 篇中文文献与 2 篇英文文献均提到跨库对齐困难；其中 2 篇明确将“证据链断裂”列为未来工作。",
+    counter: "未发现直接反证；有 1 篇文献提出用人工映射缓解。",
+    possible: "构建跨语言证据对齐与可追溯的缺口证据卡",
+    evidence: [
+      { id: "e1", paper: "跨库引用证据链研究：以中英文献为例", page: "p.7", section: "讨论", quote: "中文与英文数据库的引用语境差异，使得同一研究缺口很难用一条统一的证据链呈现。", status: "待核验" },
+      { id: "e2", paper: "中英混合文献检索与对齐", page: "p.12", section: "结果", quote: "跨语言对齐的误差主要来自术语不一致与引用格式差异。", status: "待核验" }
+    ]
+  },
+  {
+    id: "g2", type: "评估缺口", confidence: "中高",
+    title: "长文献批次下的引用一致性缺少可复现评估",
+    desc: "20–100 篇全文输入时，现有综述工具很少报告引用与原文的一致性指标，导师无法判断哪些引用需要人工复核。",
+    reason: "2 篇基准研究指出引用一致性评估缺失；1 篇用户研究将“无法核验”列为最大顾虑。",
+    counter: "有 1 篇文献给出小样本人工评估，但未形成可复用流程。",
+    possible: "设计引用一致性抽样审计与“待核验”标记机制",
+    evidence: [
+      { id: "e3", paper: "RAG Citation Consistency", page: "p.5", section: "方法", quote: "现有评测多关注答案相关性，较少检查引用是否真正支持对应主张。", status: "待核验" },
+      { id: "e4", paper: "AI Research Assistant User Study", page: "p.9", section: "访谈", quote: "受访者最担心的是无法快速确认 AI 给出的引用是否可靠。", status: "已核验" }
+    ]
+  },
+  {
+    id: "g3", type: "应用缺口", confidence: "中",
+    title: "导师审阅环节缺少只读、可追溯的交接材料",
+    desc: "学生把 AI 生成的选题直接发给导师，导师看不到分析参数、证据来源与版本，难以判断结论是否可复现。",
+    reason: "2 篇工作流研究提到审阅材料缺失；1 篇访谈提到导师只愿意看“可核对的证据包”。",
+    counter: "部分工具支持导出报告，但未包含参数与版本。",
+    possible: "生成只读审阅包：选题、证据、参数、版本",
+    evidence: [
+      { id: "e5", paper: "导师审阅工作流研究", page: "p.4", section: "发现", quote: "导师通常不登录学生的工具，而是希望拿到一份可核对、可转发的材料。", status: "待核验" },
+      { id: "e6", paper: "Reviewer-in-the-Loop", page: "p.11", section: "讨论", quote: "审阅者需要知道分析用了哪些文献、哪些参数，才能判断结论是否可信。", status: "待核验" }
+    ]
+  }
+];
+const DEMO_TOPICS = [
+  {
+    id: "t1", title: "面向中英混合文献的缺口证据链构建方法研究", gapId: "g1", confidence: "高",
+    rq: "如何把中英文文献中的引用语境对齐到同一条研究缺口，并保持可追溯？",
+    methods: "设计跨语言证据对齐流程；用 20–40 篇中英文献做案例研究；专家评分 + 引用核验。",
+    data: "公开中英文论文、用户上传 PDF、引用上下文与页码。",
+    innovation: "把“缺口级证据链”从中英各自的检索结果，提升为跨语言可核对结构。",
+    feasibility: "中；需要中英文献样本与人工核验，但不需要训练新模型。",
+    risks: "术语对齐误差、引用格式差异、样本量有限。",
+    evidenceCount: 2, status: "candidate"
+  },
+  {
+    id: "t2", title: "长文献批次下 AI 综述的引用一致性评估框架", gapId: "g2", confidence: "中高",
+    rq: "在 20–100 篇全文输入下，如何用可复现的抽样审计衡量引用一致性？",
+    methods: "构建引用一致性指标；设计分层抽样；对比人工核验与模型判断。",
+    data: "20–100 篇全文、引用句、原文页码；人工标注集。",
+    innovation: "把“引用是否支持主张”做成可抽样、可复现的评估，而不是一次性人工检查。",
+    feasibility: "中高；指标与抽样可先做小样本验证。",
+    risks: "标注成本高、不同学科标准不一。",
+    evidenceCount: 2, status: "candidate"
+  },
+  {
+    id: "t3", title: "导师可审阅的 AI 选题论证工作流设计", gapId: "g3", confidence: "中",
+    rq: "如何设计只读、可追溯的审阅包，让导师快速判断选题的证据与可行性？",
+    methods: "设计审阅包结构；访谈导师；可用性测试；对比有无审阅包的判断效率。",
+    data: "学生项目、选题卡、证据卡、分析参数与版本。",
+    innovation: "把“AI 生成结果”转化为导师可抽查的证据包，而不是一段难以核验的文字。",
+    feasibility: "高；主要是交互与信息结构设计。",
+    risks: "导师参与度、样本量、审阅标准差异。",
+    evidenceCount: 2, status: "candidate"
+  }
+];
+const PROPOSAL_TEMPLATE = [
+  ["研究背景与问题", "生成式 AI 已进入文献综述与选题环节，但研究生在 20–100 篇中英文全文的规模下，仍缺少可追溯的“缺口 → 选题”工作流。本研究关注：如何把跨库文献证据对齐到可核对的研究缺口，并转化为可执行选题。"],
+  ["文献综述要点", "现有研究集中在检索增强生成、引用上下文分类、文献综述自动生成与选题建议。Elicit、Consensus、Scite 等产品证明了证据合成与引用溯源的价值；但跨语言证据链、长文献批次的引用一致性、导师审阅包仍是空白。"],
+  ["研究问题与假设", "RQ1：如何构建中英混合文献的缺口级证据链？RQ2：如何评估长文献批次下的引用一致性？假设：把证据卡与引用抽样审计结合，可以显著提高导师对选题的信任度。"],
+  ["研究内容与目标", "目标包括：① 设计跨语言证据对齐流程；② 构建引用一致性抽样审计；③ 设计只读审阅包；④ 在实验室真实文献集上做小规模验证。"],
+  ["研究方法与技术路线", "采用设计科学研究方法：需求访谈 → 原型设计 → 20–40 篇文献案例 → 专家评分与引用核验 → 迭代。技术路线为 PDF 解析、结构化抽取、检索增强生成、证据卡与版本留痕。"],
+  ["创新点", "① 缺口级而非段落级证据链；② 中英混合文献的跨库对齐；③ 面向导师的只读审阅包与参数留痕。"],
+  ["可行性与风险", "可行性中等：数据来自实验室自有文献；主要风险是术语对齐误差、标注成本与样本量有限。通过小样本预实验与人工核验降低风险。"],
+  ["进度安排", "第 1–2 周：文献与需求梳理；第 3–4 周：流程与原型；第 5–6 周：案例实验；第 7–8 周：分析与论文写作。"],
+  ["参考文献", "[1] 跨库引用证据链研究，2024。 [2] RAG Citation Consistency，2025。 [3] 导师审阅工作流研究，2023。 [4] AI Research Assistant User Study，2022。"]
+];
+const BODY_TEMPLATE = [
+  ["引言", "本文研究如何在中英混合文献与长文献批次场景下，构建可追溯的研究缺口与选题论证工作流。"],
+  ["相关工作", "相关工作包括检索增强生成、引用上下文分类、文献综述生成、研究缺口识别与学术写作辅助。"],
+  ["研究方法", "本文采用设计科学研究方法，结合需求访谈、原型实现与案例评估。"],
+  ["研究设计与实验", "实验使用 20–40 篇中英文献，比较有无证据卡、有无审阅包时的选题判断效率与信任度。"],
+  ["结论与展望", "结果表明证据卡与审阅包能提升可核对性；未来将扩展跨学科样本与更多引用格式。"]
+];
+const SEARCH_TITLES = [
+  ["Retrieval-Augmented Generation for Scientific Literature Review", "Semantic Scholar", 2024, true],
+  ["Citation Context Classification for Research Gap Discovery", "OpenAlex", 2022, true],
+  ["LLM Literature Review Benchmark", "arXiv", 2025, true],
+  ["Evidence-Grounded Topic Generation", "Semantic Scholar", 2024, false],
+  ["Long-Context Literature Analysis", "OpenAlex", 2024, true],
+  ["Reviewer-in-the-Loop", "Semantic Scholar", 2023, false],
+  ["Research Gap Taxonomy", "OpenAlex", 2021, true],
+  ["AI Research Assistant User Study", "arXiv", 2022, true]
+];
+const INITIAL_STATE = {
+  loggedIn: false, role: "user",
+  user: { name: "林同学", username: "lin", role: "user" },
+  view: "login", step: 1, projectId: "p1", mode: "quick",
+  projects: [{ id: "p1", name: "生成式 AI 辅助文献综述", direction: "AI 辅助学术写作 / 文献综述", keywords: "RAG, 研究缺口, 引用一致性", notes: "实验室内部选题探索", owner: "林同学", updated: "2026-11-29", status: "进行中", deleted: false }],
+  consent: false, files: [], searchResults: [],
+  searchMeta: { query: "", year: "2020-2026", lang: "英文", count: 20, sources: ["OpenAlex", "Semantic Scholar", "arXiv"] },
+  analysis: { status: "idle", stage: 0, progress: 0, cost: 0, tokens: 0, cap: 50, paused: false, warned: false },
+  gaps: [], topics: [], selectedTopicId: null, compareIds: [], pendingTopicId: null,
+  chat: [{ role: "assistant", text: "我是选题副驾驶。你可以问我：为什么这是缺口？方法是否可行？如何收窄选题？" }],
+  drafts: { proposal: null, body: null }, versions: { proposal: [], body: [] },
+  ui: { rightPanel: true, draftTab: "proposal", topicFilter: "all", pendingDeleteId: null },
+  admin: {
+    invites: [
+      { id: "inv1", code: "LAB-8K2M", expires: "2026-12-31", uses: "3 / 10", status: "启用" },
+      { id: "inv2", code: "LAB-4QX9", expires: "2026-12-15", uses: "10 / 10", status: "停用" }
+    ],
+    users: [
+      { id: "u1", name: "林同学", role: "普通用户", status: "启用" },
+      { id: "u2", name: "周同学", role: "普通用户", status: "启用" },
+      { id: "u3", name: "王老师", role: "管理员", status: "启用" }
+    ],
+    projects: [
+      { id: "ap1", name: "生成式 AI 辅助文献综述", owner: "林同学", status: "进行中" },
+      { id: "ap2", name: "中英文献跨库对齐", owner: "周同学", status: "已归档" }
+    ],
+    audit: [
+      { time: "2026-11-29 10:12", action: "创建邀请码 LAB-8K2M", actor: "王老师" },
+      { time: "2026-11-29 10:20", action: "禁用账号 u2", actor: "王老师" }
+    ]
+  },
+  demo: { insufficient: false, keyInvalid: false, searchEmpty: false, costCap: false }
+};
+const STORE_KEY = "gap-prototype-v0.1";
+
+/* ---------------- state ---------------- */
+let state = clone(INITIAL_STATE);
+let analysisTimer = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    state = {
+      ...clone(INITIAL_STATE), ...saved,
+      user: { ...INITIAL_STATE.user, ...(saved.user || {}) },
+      searchMeta: { ...INITIAL_STATE.searchMeta, ...(saved.searchMeta || {}) },
+      analysis: { ...INITIAL_STATE.analysis, ...(saved.analysis || {}) },
+      ui: { ...INITIAL_STATE.ui, ...(saved.ui || {}) },
+      demo: { ...INITIAL_STATE.demo, ...(saved.demo || {}) },
+      admin: { ...INITIAL_STATE.admin, ...(saved.admin || {}) }
+    };
+    if (state.role === "admin") state.view = state.view === "login" ? "admin" : state.view;
+    state.loggedIn = !!saved.loggedIn;
+  } catch (e) { /* ignore */ }
+}
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+}
+function currentProject() {
+  return state.projects.find(p => p.id === state.projectId && !p.deleted) || null;
+}
+function validFiles() {
+  return state.files.filter(f => !String(f.status).startsWith("失败"));
+}
+function selectedTopic() {
+  return state.topics.find(t => t.id === state.selectedTopicId) || null;
+}
+function initials(name) {
+  return (name || "学").slice(0, 1);
+}
+
+/* ---------------- render ---------------- */
+function render() {
+  const app = $("#app");
+  if (!state.loggedIn || state.view === "login") {
+    app.innerHTML = loginView();
+  } else {
+    app.innerHTML = shellView();
+    if (state.view === "workspace" && state.step === 4) {
+      setTimeout(() => { const el = $("#chat-scroll"); if (el) el.scrollTop = el.scrollHeight; }, 0);
+    }
+  }
+  document.title = "文献缺口与选题助手 · 交互原型 v0.1";
+}
+
+function loginView() {
+  return `
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-left">
+        <div>
+          <div class="kicker">Research Workbench · Prototype</div>
+          <h1>从一批文献，<br>走到可核对的研究选题。</h1>
+          <p>面向硕博研究生的内部工具：导入 20–100 篇中英文文献，识别研究缺口，生成可执行选题，并输出可审阅的开题报告与正文草稿。</p>
+          <div class="login-features">
+            <div class="login-feature"><span>01</span><div><b>证据优先</b>每条缺口与选题都挂证据卡，可定位原文、可核验。</div></div>
+            <div class="login-feature"><span>02</span><div><b>快速 / 深度双模式</b>赶时间一键分析；需要控制时逐项调整。</div></div>
+            <div class="login-feature"><span>03</span><div><b>导师可审阅</b>导出只读审阅包：选题、证据、参数、版本。</div></div>
+          </div>
+        </div>
+        <div class="tiny" style="color:#93c5fd">交互原型 · 数据为模拟 · 不解析 PDF 正文</div>
+      </div>
+      <div class="login-right">
+        <div>
+          <h2>进入工作台</h2>
+          <div class="sub">邀请制账号。演示环境可直接进入，无需真实凭据。</div>
+        </div>
+        <form data-form="login" class="stack">
+          <div class="field">
+            <label for="login-code">邀请码</label>
+            <input id="login-code" placeholder="例如 LAB2026" autocomplete="off">
+          </div>
+          <button class="btn primary" type="submit">使用邀请码登录</button>
+        </form>
+        <div class="login-hint">演示邀请码：<b>LAB2026</b>。也可以直接用下面的演示账号。</div>
+        <div class="login-demo">
+          <button class="btn teal" data-action="demo-login-user">以学生演示账号进入</button>
+          <button class="btn soft" data-action="demo-login-admin">以管理员演示账号进入</button>
+        </div>
+        <div class="small muted">原型仅用于流程试用：不连接真实数据库，不调用模型，不上传文件内容。</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function shellView() {
+  const p = currentProject();
+  const isAdmin = state.role === "admin";
+  const view = state.view;
+  const sidebar = `
+    <aside class="sidebar">
+      <div class="brand"><div class="logo">G</div><div><b>Gap Studio</b><div class="tiny" style="color:#94a3b8">选题工作台</div></div><span class="ver">v0.1</span></div>
+      <nav class="nav">
+        <button class="nav-item ${view === "dashboard" ? "active" : ""}" data-action="nav-dashboard">项目总览</button>
+        <div class="nav-label">当前项目</div>
+        ${p && !isAdmin ? `
+          <button class="nav-item ${view === "workspace" && state.step === 1 ? "active" : ""}" data-action="nav-step" data-step="1"><span class="num">1</span>项目</button>
+          <button class="nav-item ${view === "workspace" && state.step === 2 ? "active" : ""}" data-action="nav-step" data-step="2"><span class="num">2</span>文献</button>
+          <button class="nav-item ${view === "workspace" && state.step === 3 ? "active" : ""}" data-action="nav-step" data-step="3"><span class="num">3</span>现状与缺口</button>
+          <button class="nav-item ${view === "workspace" && state.step === 4 ? "active" : ""}" data-action="nav-step" data-step="4"><span class="num">4</span>选题</button>
+          <button class="nav-item ${view === "workspace" && state.step === 5 ? "active" : ""}" data-action="nav-step" data-step="5"><span class="num">5</span>成稿</button>
+        ` : isAdmin ? `<div class="small" style="padding:6px 10px;color:#64748b">管理员默认不查看项目内容</div>` : `<div class="small" style="padding:6px 10px;color:#64748b">暂无进行中的项目</div>`}
+        ${isAdmin ? `<div class="nav-label">管理</div><button class="nav-item ${view === "admin" ? "active" : ""}" data-action="nav-admin">管理后台</button>` : ""}
+      </nav>
+      <div class="sidebar-foot">
+        <div class="avatar">${esc(initials(state.user.name))}</div>
+        <div class="grow"><div class="who">${esc(state.user.name)}</div><div class="role">${isAdmin ? "管理员" : "普通用户"}</div></div>
+        <button class="icon-btn" data-action="open-account" title="账号">⋯</button>
+      </div>
+    </aside>`;
+  const top = `
+    <header class="topbar">
+      <div class="crumb">${view === "dashboard" ? "项目总览" : view === "admin" ? "管理后台" : esc(p ? p.name : "未选择项目")}</div>
+      <div class="top-actions">
+        ${view === "workspace" ? `
+          <div class="mode-toggle">
+            <button class="${state.mode === "quick" ? "active" : ""}" data-action="toggle-mode" data-mode="quick">快速</button>
+            <button class="${state.mode === "deep" ? "active" : ""}" data-action="toggle-mode" data-mode="deep">深度</button>
+          </div>` : ""}
+        ${view !== "admin" ? `<button class="pill" data-action="open-cost">用量 ≈ ¥${Number(state.analysis.cost || 0).toFixed(2)} · 上限 ¥${state.analysis.cap}</button>` : ""}
+        ${view !== "admin" ? `<button class="icon-btn" data-action="open-history" title="历史与版本">历史</button>` : ""}
+        <button class="avatar" data-action="open-account" title="账号">${esc(initials(state.user.name))}</button>
+      </div>
+    </header>`;
+  const main = view === "dashboard" ? dashboardView() : view === "admin" ? adminView() : workspaceView();
+  return `<div class="app">${sidebar}<div class="main">${top}<main class="content">${main}</main></div></div>
+    <button class="fab" data-action="open-demo">演示工具</button>`;
+}
+
+/* ---------------- dashboard ---------------- */
+function dashboardView() {
+  if (state.role === "admin") return `<div class="empty"><h3>管理员默认不查看项目内容</h3><p>管理员只能管理账号、邀请码与项目状态元数据。需要查看内容时，请使用学生账号，或查看学生导出的审阅包。</p><button class="btn primary" data-action="nav-admin">返回管理后台</button></div>`;
+  const active = state.projects.filter(p => !p.deleted);
+  const deleted = state.projects.filter(p => p.deleted);
+  const papers = state.files.length;
+  return `
+  <div class="page-head">
+    <div><h2>项目总览</h2><div class="sub">管理文献分析项目；所有数据为原型模拟。</div></div>
+    <div class="row"><button class="btn primary" data-action="new-project">＋ 新建项目</button></div>
+  </div>
+  <div class="grid4" style="margin-bottom:18px">
+    <div class="stat"><div class="l">进行中项目</div><div class="v">${active.length}</div></div>
+    <div class="stat"><div class="l">已加入文献</div><div class="v">${papers}</div></div>
+    <div class="stat"><div class="l">候选选题</div><div class="v">${state.topics.length}</div></div>
+    <div class="stat"><div class="l">本次分析成本</div><div class="v">¥${Number(state.analysis.cost || 0).toFixed(2)}</div></div>
+  </div>
+  ${active.length ? `<div class="project-grid">${active.map(p => `
+    <div class="card project-card">
+      <div class="between"><h3>${esc(p.name)}</h3><span class="badge ${p.status === "进行中" ? "green" : "gray"}">${esc(p.status)}</span></div>
+      <div class="muted small">${esc(p.direction || "未填写研究方向")}</div>
+      <div class="meta"><span class="badge gray">负责人 ${esc(p.owner)}</span><span class="badge gray">更新 ${esc(p.updated)}</span>${p.id === state.projectId ? `<span class="badge blue">当前</span>` : ""}</div>
+      <div class="actions">
+        <button class="btn primary sm" data-action="open-project" data-id="${p.id}">打开工作台</button>
+        <button class="btn sm" data-action="open-history" data-id="${p.id}">历史</button>
+        <button class="btn ghost sm" data-action="delete-project" data-id="${p.id}">删除</button>
+      </div>
+    </div>`).join("")}</div>` : `
+    <div class="empty"><h3>还没有项目</h3><p>新建一个项目，导入 20–100 篇文献，开始找研究缺口与选题。</p><button class="btn primary" data-action="new-project">新建项目</button></div>`}
+  ${deleted.length ? `<div class="card" style="margin-top:18px"><div class="card-head"><div><h3>已删除项目</h3><div class="sub">软删除演示：可恢复</div></div></div><div class="card-pad">${deleted.map(p => `<div class="between" style="padding:8px 0;border-bottom:1px solid var(--line)"><div><b>${esc(p.name)}</b><div class="small muted">删除后应用内不可访问；原型可恢复</div></div><button class="btn sm" data-action="restore-project" data-id="${p.id}">恢复</button></div>`).join("")}</div></div>` : ""}`;
+}
+
+/* ---------------- workspace ---------------- */
+function stepTitles() {
+  return { 1: ["项目", "确认研究方向与项目信息"], 2: ["文献", "导入 PDF、检索文献、开始分析"], 3: ["现状与缺口", "查看结构化结果与证据卡"], 4: ["选题", "比较候选选题并选定"], 5: ["成稿", "生成、编辑、导开题报告与正文"] };
+}
+function workspaceView() {
+  const p = currentProject();
+  if (!p) return `<div class="empty"><h3>未选择项目</h3><p>请从项目总览打开一个项目。</p><button class="btn primary" data-action="nav-dashboard">返回项目总览</button></div>`;
+  const [title, sub] = stepTitles()[state.step];
+  const body = state.step === 1 ? step1View() : state.step === 2 ? step2View() : state.step === 3 ? step3View() : state.step === 4 ? step4View() : step5View();
+  const right = state.ui.rightPanel ? rightPanel() : `<div class="right-collapsed"><button data-action="toggle-right-panel">展开侧栏</button></div>`;
+  return `
+  <div class="step-head">
+    <div><div class="step-no">Step ${state.step} / 5</div><h2>${title}</h2><div class="sub muted">${sub}</div></div>
+    <div class="step-actions">
+      <button class="btn sm" data-action="prev-step">上一步</button>
+      <button class="btn primary sm" data-action="next-step">下一步</button>
+    </div>
+  </div>
+  <div class="step-bar">${[1,2,3,4,5].map(n => `<button class="step-chip ${state.step === n ? "active" : ""}" data-action="nav-step" data-step="${n}">${n}. ${stepTitles()[n][0]}</button>`).join("")}</div>
+  <div class="workspace"><div class="work-main">${body}</div>${right}</div>`;
+}
+
+function step1View() {
+  const p = currentProject();
+  return `
+  <div class="card"><div class="card-pad stack">
+    <div class="between"><div><h3>项目信息</h3><div class="sub muted">用于约束文献范围与选题方向；可随时修改。</div></div><span class="badge blue">${esc(p.owner)}</span></div>
+    <div class="grid2">
+      <div class="field"><label for="proj-name">项目名称</label><input id="proj-name" value="${esc(p.name)}"></div>
+      <div class="field"><label for="proj-direction">研究方向</label><input id="proj-direction" value="${esc(p.direction || "")}" placeholder="例如：AI 辅助学术写作"></div>
+      <div class="field"><label for="proj-keywords">关键词</label><input id="proj-keywords" value="${esc(p.keywords || "")}" placeholder="用逗号分隔"></div>
+      <div class="field"><label for="proj-notes">备注</label><input id="proj-notes" value="${esc(p.notes || "")}" placeholder="可选"></div>
+    </div>
+    <div class="row"><button class="btn primary" data-action="save-project">保存项目</button><button class="btn" data-action="next-step">保存并下一步</button><span class="small muted">当前模式：${state.mode === "quick" ? "快速模式（默认）" : "深度模式"}</span></div>
+  </div></div>
+  <div class="card"><div class="card-pad">
+    <div class="row"><span class="badge purple">原型说明</span><span class="small muted">自备 PDF 只显示清单，不解析正文；分析结果使用模拟数据，用于体验流程。</span></div>
+  </div></div>`;
+}
+
+function step2View() {
+  const p = currentProject();
+  const vf = validFiles();
+  const a = state.analysis;
+  const deep = state.mode === "deep";
+  return `
+  <div class="card">
+    <div class="card-head"><div><h3>1. 导入文献</h3><div class="sub">PDF 上传（含 CNKI / 万方手动下载）；单项目 20–100 篇，单文件 ≤ 50MB</div></div><span class="badge ${vf.length >= 20 ? "green" : "amber"}">有效 ${vf.length} / 100</span></div>
+    <div class="card-pad stack">
+      <div class="row wrap">
+        <button class="btn primary" data-action="trigger-file">选择自备 PDF</button>
+        <button class="btn" data-action="load-demo-files">加载 20 篇示例文献</button>
+        <button class="btn ghost" data-action="clear-files">清空清单</button>
+        <input id="file-input" type="file" accept=".pdf" multiple class="hidden">
+        <span class="small muted">原型只记录文件名与大小，不读取 / 解析正文。</span>
+      </div>
+      ${state.files.length ? `<div class="scroll">${state.files.map(f => `
+        <div class="file-row">
+          <div class="file-ico">PDF</div>
+          <div class="grow"><div class="file-name">${esc(f.name)}</div><div class="file-meta">${esc(f.size)} · ${esc(f.source)} · <span class="${String(f.status).startsWith("失败") ? "badge red" : "badge green"}">${esc(f.status)}</span></div></div>
+          <button class="btn ghost sm" data-action="remove-file" data-id="${f.id}">移除</button>
+        </div>`).join("")}</div>` : `<div class="empty" style="padding:20px"><p>还没有文献。选择自备 PDF，或加载 20 篇示例文献体验完整流程。</p></div>`}
+      ${vf.length < 20 ? `<div class="alert warn">至少需要 20 篇有效 PDF 才能开始分析。可以加载示例文献；若文件名含「加密」或「扫描」，原型会模拟解析失败。</div>` : ""}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><h3>2. 国际源检索（模拟）</h3><div class="sub">OpenAlex / Semantic Scholar / arXiv；仅 OA 全文，否则保留摘要</div></div><span class="badge gray">演示</span></div>
+    <div class="card-pad stack">
+      <form data-form="search" class="grid4">
+        <div class="field" style="grid-column:span 2"><label for="search-query">关键词</label><input id="search-query" value="${esc(state.searchMeta.query)}" placeholder="例如：research gap identification"></div>
+        <div class="field"><label for="search-year">年份</label><select id="search-year"><option ${state.searchMeta.year === "2020-2026" ? "selected" : ""}>2020-2026</option><option ${state.searchMeta.year === "2015-2026" ? "selected" : ""}>2015-2026</option><option ${state.searchMeta.year === "不限" ? "selected" : ""}>不限</option></select></div>
+        <div class="field"><label for="search-lang">语言</label><select id="search-lang"><option ${state.searchMeta.lang === "英文" ? "selected" : ""}>英文</option><option ${state.searchMeta.lang === "中文" ? "selected" : ""}>中文</option><option ${state.searchMeta.lang === "不限" ? "selected" : ""}>不限</option></select></div>
+        <div class="field"><label for="search-count">数量</label><select id="search-count"><option>20</option><option>50</option><option>100</option></select></div>
+        <div class="field" style="grid-column:span 2"><label>来源</label><div class="row wrap small">${["OpenAlex", "Semantic Scholar", "arXiv"].map(s => `<label class="row" style="gap:5px"><input type="checkbox" class="search-source" value="${s}" ${state.searchMeta.sources.includes(s) ? "checked" : ""}>${s}</label>`).join("")}</div></div>
+        <div class="field" style="justify-content:flex-end"><button class="btn teal" type="submit">检索文献</button></div>
+      </form>
+      ${state.searchResults.length ? `
+        <div class="between"><div class="small muted">模拟结果 ${state.searchResults.length} 条；勾选后导入清单。</div><div class="row"><button class="btn xs" data-action="search-select-all">全选</button><button class="btn xs" data-action="search-select-none">清空选择</button><button class="btn primary xs" data-action="import-search">导入选中</button></div></div>
+        <div class="scroll">${state.searchResults.map(r => `
+          <div class="search-row">
+            <input type="checkbox" data-search-select data-id="${r.id}" ${r.selected ? "checked" : ""}>
+            <div class="grow"><div class="file-name">${esc(r.title)}</div><div class="file-meta">${esc(r.source)} · ${r.year} · ${r.oa ? "OA 全文" : "仅摘要"}</div></div>
+            <span class="badge ${r.oa ? "green" : "amber"}">${r.oa ? "全文" : "摘要"}</span>
+          </div>`).join("")}</div>` : state.searchMeta.query ? `<div class="alert info">没有结果。试试更宽的关键词，或检查来源勾选。</div>` : `<div class="small muted">输入关键词后检索；结果仅用于原型演示。</div>`}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><h3>3. 分析设置与开始</h3><div class="sub">快速模式使用默认值；深度模式可调维度与约束</div></div><span class="badge ${state.consent ? "green" : "amber"}">${state.consent ? "已授权第三方模型传输" : "未授权"}</span></div>
+    <div class="card-pad stack">
+      ${deep ? `
+        <div class="grid2">
+          <div class="field"><label>缺口维度</label><div class="row wrap small">${["方法", "数据", "理论", "情境", "结论冲突", "可复现"].map(x => `<label class="row" style="gap:5px"><input type="checkbox" class="gap-dim" value="${x}" checked>${x}</label>`).join("")}</div></div>
+          <div class="field"><label for="topic-count">选题数量</label><select id="topic-count"><option>3</option><option selected>5</option></select></div>
+          <div class="field" style="grid-column:span 2"><label for="analysis-constraint">约束（可选）</label><input id="analysis-constraint" placeholder="例如：优先访谈法；数据需公开"></div>
+        </div>
+        <div class="row"><button class="btn" data-action="save-settings">保存设置</button><button class="btn soft" data-action="rerun-analysis">应用并重跑</button></div>` : `<div class="alert info">快速模式会使用默认值：3–5 个选题、全部缺口维度、证据卡强制开启。需要调整时切换到「深度」。</div>`}
+      <div class="divider"></div>
+      ${a.status === "running" || a.status === "paused" ? progressView() : a.status === "complete" ? `
+        <div class="between"><div><b>分析已完成</b><div class="small muted">${state.gaps.length} 条缺口 · ${state.topics.length} 个候选选题 · 用时模拟</div></div><button class="btn primary" data-action="nav-step" data-step="3">查看结果</button></div>` : `
+        <div class="between"><div><b>准备开始分析</b><div class="small muted">当前有效文献 ${vf.length} 篇；成本上限 ¥${state.analysis.cap}。</div></div><div class="row"><button class="btn primary" data-action="start-analysis">开始分析</button></div></div>`}
+    </div>
+  </div>`;
+}
+
+function progressView() {
+  const a = state.analysis;
+  const stages = ["解析 PDF", "结构化摘要", "研究现状", "缺口识别", "选题生成"];
+  return `
+  <div class="stack">
+    <div class="between"><div><b>${a.status === "paused" ? "分析已暂停" : "正在分析"}</b><div class="small muted">阶段 ${Math.min(5, a.stage + 1)} / 5 · 已用 ¥${Number(a.cost).toFixed(2)} · ${a.tokens.toLocaleString()} tokens</div></div><span class="badge ${a.status === "paused" ? "amber" : "blue"}">${a.status === "paused" ? "已暂停" : "运行中"}</span></div>
+    <div class="progress-track"><div class="progress-fill" style="width:${a.progress}%"></div></div>
+    <div class="stage-list">${stages.map((s, i) => `<div class="stage ${i < a.stage ? "done" : i === a.stage ? "current" : ""}"><span class="dot">${i < a.stage ? "✓" : i + 1}</span>${s}</div>`).join("")}</div>
+    <div class="row wrap">
+      ${a.status === "paused" ? `<button class="btn primary sm" data-action="resume-analysis">继续</button>` : `<button class="btn sm" data-action="pause-analysis">暂停</button>`}
+      <button class="btn soft sm" data-action="skip-analysis">跳过等待，直接看结果</button>
+      <button class="btn ghost sm" data-action="cancel-analysis">取消分析</button>
+    </div>
+  </div>`;
+}
+
+function step3View() {
+  const a = state.analysis;
+  if (a.status !== "complete") {
+    return `<div class="empty"><h3>还没有分析结果</h3><p>先在「文献」步骤导入至少 20 篇文献并开始分析。原型可使用示例文献。</p><button class="btn primary" data-action="nav-step" data-step="2">去文献步骤</button></div>`;
+  }
+  return `
+  <div class="grid4" style="margin-bottom:12px">
+    <div class="stat"><div class="l">已解析文献</div><div class="v">${DEMO_PAPERS.length}</div></div>
+    <div class="stat"><div class="l">研究缺口</div><div class="v">${state.gaps.length}</div></div>
+    <div class="stat"><div class="l">候选选题</div><div class="v">${state.topics.length}</div></div>
+    <div class="stat"><div class="l">分析成本</div><div class="v">¥${Number(a.cost).toFixed(2)}</div></div>
+  </div>
+  ${state.demo.insufficient ? `<div class="alert warn" style="margin-bottom:12px"><b>证据不足演示：</b>本次只输出 1 条缺口与 1 个选题，并说明原因；系统不会为凑数生成低置信选题。</div>` : ""}
+  <div class="card" style="margin-bottom:14px">
+    <div class="card-head"><div><h3>文献结构化</h3><div class="sub">每篇文献的研究问题、方法、数据、发现与局限</div></div><input id="paper-filter" class="input" data-filter-papers placeholder="筛选文献标题 / 方法" style="border:1px solid var(--line-2);border-radius:8px;padding:7px 9px;font-size:12px;width:220px"></div>
+    <div class="scroll-tall"><table class="table"><thead><tr><th>文献</th><th>年份</th><th>语言</th><th>方法</th><th>状态</th></tr></thead><tbody>
+      ${DEMO_PAPERS.map(p => `<tr data-paper-row data-text="${esc(p[0] + " " + p[3])}"><td><b>${esc(p[0])}</b></td><td>${p[1]}</td><td>${p[2]}</td><td>${esc(p[3])}</td><td><span class="badge green">${esc(p[4])}</span></td></tr>`).join("")}
+    </tbody></table></div>
+  </div>
+  <div class="card"><div class="card-head"><div><h3>研究缺口与证据卡</h3><div class="sub">每条缺口至少 1 条证据；点击查看原文定位与核验</div></div><span class="badge ${state.gaps.length >= 3 ? "green" : "amber"}">${state.gaps.length} 条缺口</span></div>
+    <div class="card-pad">
+      ${state.gaps.length ? state.gaps.map(g => `
+        <div class="gap-card">
+          <div class="between"><div class="row wrap"><span class="badge blue">${esc(g.type)}</span><span class="badge ${g.confidence === "高" ? "green" : g.confidence === "中" ? "amber" : "gray"}">置信度 ${esc(g.confidence)}</span><span class="badge gray">反证：${esc(g.counter)}</span></div><span class="tiny muted">${esc(g.id)}</span></div>
+          <div class="gap-title">${esc(g.title)}</div>
+          <div class="small" style="color:#475569">${esc(g.desc)}</div>
+          <div class="small muted" style="margin-top:5px"><b>判定理由：</b>${esc(g.reason)}</div>
+          <div class="small muted" style="margin-top:3px"><b>可能方向：</b>${esc(g.possible)}</div>
+          <div style="margin-top:8px">${g.evidence.map(ev => `<div class="evidence-chip"><div class="grow"><div class="paper">${esc(ev.paper)}</div><div class="loc">${esc(ev.page)} · ${esc(ev.section)} · ${esc(ev.quote.slice(0, 42))}${ev.quote.length > 42 ? "…" : ""}</div></div><span class="badge ${ev.status === "已核验" ? "green" : "amber"}">${esc(ev.status)}</span><button class="btn xs" data-action="view-evidence" data-gap="${g.id}" data-ev="${ev.id}">查看证据</button></div>`).join("")}</div>
+        </div>`).join("") : `<div class="empty"><p>未发现可辩护缺口。建议补充文献或放宽研究范围；系统不会为凑数生成缺口。</p></div>`}
+    </div>
+  </div>`;
+}
+
+function step4View() {
+  if (!state.topics.length) {
+    return `<div class="empty"><h3>还没有候选选题</h3><p>先完成一次分析，系统会生成 3–5 个带证据的候选选题。</p><button class="btn primary" data-action="nav-step" data-step="2">去文献步骤</button></div>`;
+  }
+  const selected = selectedTopic();
+  const filter = state.ui.topicFilter;
+  let topics = state.topics.filter(t => filter === "all" || (filter === "high" && t.confidence === "高") || (filter === "medium" && t.confidence !== "高"));
+  return `
+  ${selected ? `<div class="alert ok" style="margin-bottom:12px"><b>已选定：</b>${esc(selected.title)} ${selected.selectionReason ? `<span class="small">· 理由：${esc(selected.selectionReason)}</span>` : ""} <button class="btn xs" data-action="unselect-topic" style="margin-left:8px">解除选定</button></div>` : ""}
+  <div class="between" style="margin-bottom:10px"><div class="filter-bar"><span class="small muted">筛选：</span><button class="chip-btn ${filter === "all" ? "active" : ""}" data-action="topic-filter" data-filter="all">全部</button><button class="chip-btn ${filter === "high" ? "active" : ""}" data-action="topic-filter" data-filter="high">高置信</button><button class="chip-btn ${filter === "medium" ? "active" : ""}" data-action="topic-filter" data-filter="medium">中置信</button></div><span class="small muted">点击「加入对比」可并排比较 2–3 个选题</span></div>
+  ${state.compareIds.length >= 2 ? `<div class="compare-bar"><div>已选 ${state.compareIds.length} 个选题加入对比</div><div class="row"><button class="btn sm" data-action="clear-compare">清空</button><button class="btn primary sm" data-action="open-compare">开始对比</button></div></div>` : ""}
+  <div class="stack">${topics.map(t => `
+    <div class="topic-card ${t.id === state.selectedTopicId ? "selected" : ""} ${t.status === "excluded" ? "excluded" : ""}">
+      <div class="between"><div class="row wrap"><span class="badge ${t.confidence === "高" ? "green" : t.confidence === "中高" ? "blue" : "amber"}">置信度 ${esc(t.confidence)}</span><span class="badge gray">证据 ${t.evidenceCount} 条</span>${t.id === state.selectedTopicId ? `<span class="badge green">已选定</span>` : ""}${t.status === "excluded" ? `<span class="badge red">已排除</span>` : ""}</div><span class="tiny muted">${esc(t.id)}</span></div>
+      <div class="topic-title">${esc(t.title)}</div>
+      <div class="topic-field"><b>对应缺口：</b>${esc((DEMO_GAPS.find(g => g.id === t.gapId) || {}).title || "—")}</div>
+      <div class="topic-field"><b>研究问题：</b>${esc(t.rq)}</div>
+      <div class="topic-field"><b>方法 / 数据：</b>${esc(t.methods)}</div>
+      <div class="row wrap" style="margin-top:2px">
+        <button class="btn sm" data-action="topic-details" data-id="${t.id}">查看详情</button>
+        ${t.status !== "excluded" ? `<button class="btn sm" data-action="toggle-compare" data-id="${t.id}">${state.compareIds.includes(t.id) ? "移出对比" : "加入对比"}</button>` : ""}
+        ${t.id !== state.selectedTopicId && t.status !== "excluded" ? `<button class="btn primary sm" data-action="select-topic" data-id="${t.id}">选定此选题</button>` : ""}
+        ${t.status !== "excluded" ? `<button class="btn ghost sm" data-action="exclude-topic" data-id="${t.id}">排除</button>` : `<button class="btn sm" data-action="restore-topic" data-id="${t.id}">恢复</button>`}
+      </div>
+    </div>`).join("")}</div>`;
+}
+
+function step5View() {
+  const t = selectedTopic();
+  if (!t) {
+    return `<div class="empty"><h3>先选定一个选题</h3><p>开题报告与正文草稿需要先确定选题。去「选题」步骤比较并选定。</p><button class="btn primary" data-action="nav-step" data-step="4">去选题</button></div>`;
+  }
+  const tab = state.ui.draftTab;
+  return `
+  <div class="card" style="margin-bottom:14px"><div class="card-pad between"><div><div class="small muted">当前选题</div><b>${esc(t.title)}</b><div class="small muted">${esc(t.rq)}</div></div><button class="btn sm" data-action="nav-step" data-step="4">更换选题</button></div></div>
+  <div class="tabs">
+    <button class="tab ${tab === "proposal" ? "active" : ""}" data-action="draft-tab" data-tab="proposal">开题报告</button>
+    <button class="tab ${tab === "body" ? "active" : ""}" data-action="draft-tab" data-tab="body">论文正文</button>
+    <button class="tab ${tab === "export" ? "active" : ""}" data-action="draft-tab" data-tab="export">导出与审阅</button>
+  </div>
+  ${tab === "proposal" ? draftView("proposal") : tab === "body" ? draftView("body") : exportView()}`;
+}
+
+function draftView(type) {
+  const draft = state.drafts[type];
+  const label = type === "proposal" ? "开题报告" : "论文正文草稿";
+  if (!draft) {
+    return `<div class="card"><div class="card-pad" style="text-align:center;padding:38px"><h3>生成${label}</h3><p class="muted small" style="max-width:520px;margin:6px auto 14px">基于当前选题与证据卡生成带引用的草稿。原型内容为模拟，生成后可编辑、保存、导出。</p><button class="btn primary" data-action="${type === "proposal" ? "generate-proposal" : "generate-body"}">生成${label}</button></div></div>`;
+  }
+  const sections = draft.sections;
+  return `
+  <div class="card" style="margin-bottom:12px"><div class="card-pad between"><div><b>${label}</b><div class="small muted">已保存 ${state.versions[type].length} 个版本 · 最后更新 ${esc(draft.updatedAt)}</div></div><div class="row wrap"><button class="btn primary sm" data-action="save-draft" data-type="${type}">保存草稿</button><button class="btn sm" data-action="open-versions" data-type="${type}">版本</button><button class="btn sm" data-action="export-md" data-type="${type}">导出 Markdown</button><button class="btn sm" data-action="export-docx" data-type="${type}">导出 DOCX（原型）</button></div></div></div>
+  <div>${sections.map((s, i) => `<div class="editor-section"><div class="editor-head"><span class="n">${i + 1}</span><b>${esc(s.title)}</b><span class="small muted" style="margin-left:auto">${esc(s.body.length)} 字</span></div><textarea data-draft="${type}" data-section="${i}">${esc(s.body)}</textarea></div>`).join("")}</div>`;
+}
+
+function exportView() {
+  const t = selectedTopic();
+  return `
+  <div class="grid2">
+    <div class="card"><div class="card-pad stack"><div><h3>导出文件</h3><div class="sub muted">原型生成可打开的 Markdown / DOC 文件；DOCX 用 .doc 模拟。</div></div>
+      <button class="btn primary" data-action="export-md" data-type="proposal">导出开题报告 Markdown</button>
+      <button class="btn" data-action="export-docx" data-type="proposal">导出开题报告 DOCX（原型）</button>
+      <button class="btn" data-action="export-md" data-type="body">导出正文 Markdown</button>
+      <button class="btn" data-action="export-docx" data-type="body">导出正文 DOCX（原型）</button>
+      <button class="btn soft" data-action="export-group">生成组会汇报版</button>
+    </div></div>
+    <div class="card"><div class="card-pad stack"><div><h3>审阅包</h3><div class="sub muted">只读 HTML：项目摘要、选题对比、证据附录、参数与版本。</div></div>
+      <div class="kv"><div class="k">选题</div><div>${esc(t.title)}</div><div class="k">证据</div><div>${t.evidenceCount} 条 · 按可信度 / 待核验排序</div><div class="k">参数</div><div>快速模式 · 3–5 选题 · 成本 ¥${Number(state.analysis.cost).toFixed(2)}</div><div class="k">版本</div><div>开题 ${state.versions.proposal.length} · 正文 ${state.versions.body.length}</div></div>
+      <button class="btn teal" data-action="open-review">打开审阅包预览</button>
+      <button class="btn" data-action="download-review">下载审阅包 HTML</button>
+      <div class="small muted">审阅包无需登录；导师用浏览器打开即可。</div>
+    </div></div>
+  </div>`;
+}
+
+function rightPanel() {
+  let body = "";
+  if (state.step === 3) {
+    const first = state.gaps[0];
+    const ev = first && first.evidence[0];
+    const pending = state.gaps.flatMap(g => g.evidence).filter(e => e.status !== "已核验").length;
+    body = `
+      <div class="stack">
+        <div class="alert info">证据优先：每条缺口都应有可定位证据；无法定位时标「未能定位」。</div>
+        <div class="kv"><div class="k">缺口</div><div>${state.gaps.length} 条</div><div class="k">证据</div><div>${state.gaps.flatMap(g => g.evidence).length} 条</div><div class="k">待核验</div><div>${pending} 条</div></div>
+        ${ev ? `<div class="divider"></div><div class="small muted">快速抽查</div><div class="evidence-chip" style="margin-top:6px"><div class="grow"><div class="paper">${esc(ev.paper)}</div><div class="loc">${esc(ev.page)} · ${esc(ev.section)}</div></div><button class="btn xs" data-action="view-evidence" data-gap="${first.id}" data-ev="${ev.id}">打开</button></div>` : `<div class="empty" style="padding:16px"><p>暂无证据。请先完成分析。</p></div>`}
+        <div class="alert warn">找不到原文时，不要补页码；标「未能定位」并人工核对。</div>
+      </div>`;
+  } else if (state.step === 4) {
+    body = chatPanel();
+  } else if (state.step === 5) {
+    const t = selectedTopic();
+    body = t ? `<div class="stack"><div class="small muted">当前选题证据</div>${(DEMO_GAPS.find(g => g.id === t.gapId) || { evidence: [] }).evidence.map(ev => `<div class="evidence-chip"><div class="grow"><div class="paper">${esc(ev.paper)}</div><div class="loc">${esc(ev.page)} · ${esc(ev.section)}</div></div><span class="badge ${ev.status === "已核验" ? "green" : "amber"}">${esc(ev.status)}</span></div>`).join("")}<div class="alert info">导出前请检查：引用是否可定位、正文是否标注「草稿」。</div></div>` : `<div class="empty" style="padding:16px"><p>先选定选题。</p></div>`;
+  } else {
+    body = `<div class="stack"><div class="small muted">操作提示</div><div class="checkline"><span class="badge blue">1</span><div>自备 PDF 只显示清单，不解析正文。</div></div><div class="checkline"><span class="badge blue">2</span><div>至少 20 篇有效文献才能分析；可加载示例。</div></div><div class="checkline"><span class="badge blue">3</span><div>首次分析前会请求第三方模型传输授权。</div></div><div class="alert warn">原型数据为模拟，不代表真实分析结果。</div></div>`;
+  }
+  return `<aside class="right-panel"><div class="right-head"><b>${state.step === 4 ? "研究副驾驶" : "证据 / 提示"}</b><button class="icon-btn" data-action="toggle-right-panel" title="收起">×</button></div><div class="right-body">${body}</div></aside>`;
+}
+
+function chatPanel() {
+  return `<div class="chat-box"><div class="chat-scroll" id="chat-scroll">${state.chat.map(m => `<div class="msg ${m.role}">${esc(m.text)}</div>`).join("")}</div>
+    <div class="chat-chips"><button class="btn xs" data-action="chat-chip" data-text="为什么这是缺口？">为什么这是缺口？</button><button class="btn xs" data-action="chat-chip" data-text="第二个选题的方法可行吗？">方法可行吗？</button><button class="btn xs" data-action="chat-chip" data-text="帮我收窄选题">帮我收窄</button></div>
+    <form class="chat-form" data-form="chat"><input id="chat-input" placeholder="追问、改约束、局部重写…" autocomplete="off"><button class="btn primary sm" type="submit">发送</button></form></div>`;
+}
+
+/* ---------------- admin ---------------- */
+function adminView() {
+  return `
+  <div class="page-head"><div><h2>管理后台</h2><div class="sub">账号、邀请码、项目状态与审计；管理员默认不查看项目内容。</div></div><button class="btn" data-action="nav-dashboard">返回项目</button></div>
+  <div class="card" style="margin-bottom:14px"><div class="card-head"><div><h3>邀请码</h3><div class="sub">邀请制注册；可设有效期与次数</div></div><button class="btn primary sm" data-action="create-invite">新建邀请码</button></div><div class="card-pad"><table class="table"><thead><tr><th>邀请码</th><th>有效期</th><th>使用</th><th>状态</th><th>操作</th></tr></thead><tbody>${state.admin.invites.map(i => `<tr><td><span class="copy-code">${esc(i.code)}</span></td><td>${esc(i.expires)}</td><td>${esc(i.uses)}</td><td><span class="badge ${i.status === "启用" ? "green" : "gray"}">${esc(i.status)}</span></td><td class="row"><button class="btn xs" data-action="copy-invite" data-id="${i.id}">复制</button><button class="btn xs" data-action="toggle-invite" data-id="${i.id}">${i.status === "启用" ? "停用" : "启用"}</button></td></tr>`).join("")}</tbody></table></div></div>
+  <div class="grid2">
+    <div class="card"><div class="card-head"><div><h3>账号</h3><div class="sub">禁用 / 启用；不删除账号</div></div></div><div class="card-pad"><table class="table"><thead><tr><th>成员</th><th>角色</th><th>状态</th><th></th></tr></thead><tbody>${state.admin.users.map(u => `<tr><td>${esc(u.name)}</td><td>${esc(u.role)}</td><td><span class="badge ${u.status === "启用" ? "green" : "red"}">${esc(u.status)}</span></td><td><button class="btn xs" data-action="toggle-user" data-id="${u.id}">${u.status === "启用" ? "禁用" : "启用"}</button></td></tr>`).join("")}</tbody></table></div></div>
+    <div class="card"><div class="card-head"><div><h3>项目状态</h3><div class="sub">仅归档 / 恢复，不查看内容</div></div></div><div class="card-pad"><table class="table"><thead><tr><th>项目</th><th>负责人</th><th>状态</th><th></th></tr></thead><tbody>${state.admin.projects.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.owner)}</td><td><span class="badge ${p.status === "进行中" ? "green" : "gray"}">${esc(p.status)}</span></td><td><button class="btn xs" data-action="${p.status === "进行中" ? "archive-project" : "restore-admin-project"}" data-id="${p.id}">${p.status === "进行中" ? "归档" : "恢复"}</button></td></tr>`).join("")}</tbody></table></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><div class="card-head"><div><h3>审计日志</h3><div class="sub">登录、管理、归档、禁用；不含项目内容</div></div></div><div class="card-pad"><div class="timeline">${state.admin.audit.slice().reverse().map(a => `<div class="timeline-item"><span class="timeline-dot"></span><div><b>${esc(a.action)}</b><div class="small muted">${esc(a.actor)} · ${esc(a.time)}</div></div></div>`).join("")}</div></div></div>`;
+}
+
+/* ---------------- modals ---------------- */
+function openModal(title, body, actions = [], opts = {}) {
+  const root = $("#modal-root");
+  root.innerHTML = `<div class="modal-backdrop"><div class="modal ${opts.wide ? "wide" : ""}" role="dialog" aria-modal="true"><div class="modal-head"><h3>${esc(title)}</h3><button class="icon-btn" data-action="modal-close" aria-label="关闭">×</button></div><div class="modal-body">${body}</div>${actions.length ? `<div class="modal-foot">${actions.map(a => `<button class="btn ${a.kind || ""}" data-action="${a.action}" ${Object.entries(a.data || {}).map(([k, v]) => `data-${k}="${esc(v)}"`).join(" ")}>${esc(a.label)}</button>`).join("")}</div>` : ""}</div></div>`;
+}
+function closeModal() { $("#modal-root").innerHTML = ""; }
+function confirmModal(title, message, okLabel, action, data = {}) {
+  openModal(title, `<p>${esc(message)}</p>`, [{ label: "取消", action: "modal-close" }, { label: okLabel, action, kind: "danger", data }]);
+}
+
+function openConsentModal() {
+  openModal("第三方模型传输授权", `
+    <div class="stack">
+      <div class="alert info">首次上传 / 分析前需要确认：文献全文将发送给模型服务商（原型为模拟，不会真的发送）。</div>
+      <div class="kv"><div class="k">服务商</div><div>DeepSeek 类 API（OpenAI 兼容）</div><div class="k">数据</div><div>PDF 解析文本、题录、研究问题</div><div class="k">用途</div><div>文献结构化、缺口识别、选题生成</div><div class="k">保留</div><div>按服务商条款；优先使用不训练 / 零保留选项</div><div class="k">撤回</div><div>可在项目设置中撤回；撤回后停止新分析</div></div>
+      <label class="row small"><input type="checkbox" id="consent-check"> 我已阅读并同意将上述文献内容用于分析</label>
+    </div>`, [{ label: "拒绝", action: "consent-decline" }, { label: "同意并继续", action: "consent-agree", kind: "primary" }]);
+}
+function openEvidenceModal(gapId, evId) {
+  const gap = state.gaps.find(g => g.id === gapId);
+  const ev = gap && gap.evidence.find(e => e.id === evId);
+  if (!ev) { toast("证据不存在", "error"); return; }
+  openModal("证据卡 · " + ev.paper, `
+    <div class="stack">
+      <div class="row wrap"><span class="badge ${ev.status === "已核验" ? "green" : "amber"}">${esc(ev.status)}</span><span class="badge blue">${esc(gap.type)}</span><span class="badge gray">置信度 ${esc(gap.confidence)}</span></div>
+      <div class="kv"><div class="k">文献</div><div>${esc(ev.paper)}</div><div class="k">位置</div><div>${esc(ev.page)} · ${esc(ev.section)}</div><div class="k">缺口</div><div>${esc(gap.title)}</div></div>
+      <div class="pdf-mock"><div class="pdf-page"><div class="pdf-head"><span>${esc(ev.paper)}</span><span>${esc(ev.page)}</span></div><p>……现有工具多关注检索与摘要，但在跨语言与长文献场景下，<mark id="quote-mark">${esc(ev.quote)}</mark>……</p><p class="tiny muted">（原型模拟页面，仅用于展示证据定位交互）</p></div></div>
+      <div class="small muted">核验状态：${esc(ev.status)}${ev.verifiedAt ? " · " + esc(ev.verifiedAt) : ""}。只有项目所有者可核验 / 替换证据。</div>
+    </div>`, [
+      { label: "关闭", action: "modal-close" },
+      { label: "定位原文", action: "locate-evidence" },
+      { label: "替换证据", action: "replace-evidence", data: { gap: gapId, ev: evId } },
+      { label: ev.status === "已核验" ? "已核验" : "核验通过", action: "verify-evidence", kind: ev.status === "已核验" ? "" : "primary", data: { gap: gapId, ev: evId } }
+    ], { wide: true });
+}
+function openReplaceEvidence(gapId, evId) {
+  const gap = state.gaps.find(g => g.id === gapId);
+  const current = gap && gap.evidence.find(e => e.id === evId);
+  if (!gap || !current) return;
+  const alts = gap.evidence.filter(e => e.id !== evId);
+  openModal("替换证据", `<p class="small muted">从同一缺口的其他证据中选择，或使用模拟候选文献。选择后状态会回到「待核验」。</p>
+    <div class="stack">${alts.map(a => `<div class="evidence-chip"><div class="grow"><div class="paper">${esc(a.paper)}</div><div class="loc">${esc(a.page)} · ${esc(a.section)}</div></div><button class="btn xs" data-action="choose-replacement" data-gap="${gapId}" data-ev="${evId}" data-alt="${a.id}">替换为这条</button></div>`).join("")}
+    <div class="evidence-chip"><div class="grow"><div class="paper">候选：Long-Context Literature Analysis</div><div class="loc">p.15 · 讨论 · 跨语言证据对齐仍需人工核验</div></div><button class="btn xs" data-action="choose-replacement" data-gap="${gapId}" data-ev="${evId}" data-alt="alt">替换为候选</button></div></div>`, [{ label: "取消", action: "modal-close" }]);
+}
+
+function openTopicDetails(id) {
+  const t = state.topics.find(x => x.id === id);
+  if (!t) return;
+  openModal("选题详情 · " + t.title, `<div class="stack"><div class="row wrap"><span class="badge ${t.confidence === "高" ? "green" : "blue"}">置信度 ${esc(t.confidence)}</span><span class="badge gray">证据 ${t.evidenceCount} 条</span></div>
+    <div class="kv"><div class="k">研究问题</div><div>${esc(t.rq)}</div><div class="k">方法</div><div>${esc(t.methods)}</div><div class="k">数据</div><div>${esc(t.data)}</div><div class="k">创新性</div><div>${esc(t.innovation)}</div><div class="k">可行性</div><div>${esc(t.feasibility)}</div><div class="k">风险</div><div>${esc(t.risks)}</div></div>
+    <div class="small muted">每个选题关联 ≥1 条缺口；证据可在缺口页查看。</div></div>`, [{ label: "关闭", action: "modal-close" }, { label: "选定此选题", action: "select-topic", kind: "primary", data: { id: t.id } }]);
+}
+function openSelectReason(id) {
+  const t = state.topics.find(x => x.id === id);
+  if (!t) return;
+  state.pendingTopicId = id;
+  openModal("选定选题", `<p class="small muted">写一句选择理由，会进入审阅包与历史记录。</p><div class="field"><label for="select-reason">选择理由</label><textarea id="select-reason" placeholder="例如：证据最充分，方法在实验室条件下可行。"></textarea></div>`, [{ label: "取消", action: "modal-close" }, { label: "确认选定", action: "confirm-select", kind: "primary", data: { id } }]);
+}
+function openCompare() {
+  const ts = state.topics.filter(t => state.compareIds.includes(t.id));
+  if (ts.length < 2) { toast("至少选择 2 个选题", "warn"); return; }
+  openModal("选题对比", `<table class="table"><thead><tr><th>维度</th>${ts.map(t => `<th>${esc(t.title)}</th>`).join("")}</tr></thead><tbody>
+    <tr><td>置信度</td>${ts.map(t => `<td>${esc(t.confidence)}</td>`).join("")}</tr>
+    <tr><td>研究问题</td>${ts.map(t => `<td>${esc(t.rq)}</td>`).join("")}</tr>
+    <tr><td>方法</td>${ts.map(t => `<td>${esc(t.methods)}</td>`).join("")}</tr>
+    <tr><td>可行性</td>${ts.map(t => `<td>${esc(t.feasibility)}</td>`).join("")}</tr>
+    <tr><td>风险</td>${ts.map(t => `<td>${esc(t.risks)}</td>`).join("")}</tr></tbody></table>`, [{ label: "关闭", action: "modal-close" }], { wide: true });
+}
+
+function openVersions(type) {
+  const versions = state.versions[type] || [];
+  openModal(type === "proposal" ? "开题报告版本" : "正文草稿版本", versions.length ? `<div class="stack">${versions.slice().reverse().map(v => `<div class="between" style="padding:9px 0;border-bottom:1px solid var(--line)"><div><b>v${v.version}</b> · ${esc(v.at)}<div class="small muted">${v.sections.length} 个章节</div></div><button class="btn xs" data-action="restore-version" data-type="${type}" data-version="${v.version}">恢复</button></div>`).join("")}</div>` : `<div class="empty"><p>还没有保存版本。编辑后点「保存草稿」生成版本。</p></div>`, [{ label: "关闭", action: "modal-close" }]);
+}
+
+function buildMarkdown(type) {
+  const draft = state.drafts[type];
+  if (!draft) return "";
+  const t = selectedTopic();
+  const title = type === "proposal" ? "开题报告" : "论文正文草稿";
+  return `# ${title}：${t ? t.title : ""}\n\n> 草稿 / 待核验 · 由原型生成 ${nowStr()}\n\n` + draft.sections.map((s, i) => `## ${i + 1}. ${s.title}\n\n${s.body}`).join("\n\n");
+}
+function buildDocHtml(type) {
+  const md = buildMarkdown(type);
+  const t = selectedTopic();
+  return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(t ? t.title : "草稿")}</title><style>body{font-family:"Songti SC",serif;line-height:1.9;font-size:14px}h1{font-size:20px}h2{font-size:16px;margin-top:22px}blockquote{color:#92400e;border-left:3px solid #f59e0b;padding-left:10px}</style></head><body><h1>${esc((type === "proposal" ? "开题报告" : "论文正文草稿") + "：" + (t ? t.title : ""))}</h1><blockquote>草稿 / 待核验 · 由原型生成 ${esc(nowStr())}</blockquote>${(state.drafts[type] ? state.drafts[type].sections : []).map((s, i) => `<h2>${i + 1}. ${esc(s.title)}</h2><p>${esc(s.body).replace(/\n/g, "<br>")}</p>`).join("")}</body></html>`;
+}
+function buildGroupReport() {
+  const t = selectedTopic();
+  const draft = state.drafts.proposal;
+  return `# 组会汇报版\n\n## 选题\n${t ? t.title : "未选定"}\n\n## 研究问题\n${t ? t.rq : "—"}\n\n## 对应缺口\n${t ? (DEMO_GAPS.find(g => g.id === t.gapId) || {}).title : "—"}\n\n## 方法\n${t ? t.methods : "—"}\n\n## 创新与风险\n${t ? t.innovation + "；风险：" + t.risks : "—"}\n\n## 下一步\n${draft ? "已完成开题报告草稿，待导师审阅。" : "生成开题报告草稿。"}\n\n> 原型生成 · ${nowStr()} · 草稿 / 待核验\n`;
+}
+function buildReviewHtml() {
+  const t = selectedTopic();
+  const gap = t ? DEMO_GAPS.find(g => g.id === t.gapId) : null;
+  const evs = gap ? gap.evidence.slice().sort((a, b) => (b.status === "已核验") - (a.status === "已核验")) : [];
+  const p = currentProject();
+  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>审阅包 · ${esc(p ? p.name : "")}</title><style>body{font-family:system-ui,"PingFang SC",sans-serif;max-width:880px;margin:40px auto;padding:0 20px;line-height:1.7;color:#12203a}h1{font-size:24px}h2{font-size:16px;margin-top:26px;border-bottom:1px solid #e2e8f0;padding-bottom:6px}.meta{color:#64748b;font-size:12px}.card{border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:10px 0}.badge{display:inline-block;background:#eff6ff;color:#1e40af;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:700}.warn{background:#fffbeb;color:#92400e;border:1px solid #fde68a;padding:10px;border-radius:8px}</style></head><body>
+  <h1>审阅包：${esc(p ? p.name : "")}</h1><div class="meta">只读 · 原型生成 ${esc(nowStr())} · 数据为模拟</div>
+  <div class="warn">这是一份研究辅助草稿的审阅包，不是最终论文；引用与结论需人工核验。</div>
+  <h2>1. 选题</h2><div class="card"><b>${esc(t ? t.title : "未选定")}</b><p>${esc(t ? t.rq : "")}</p><p class="meta">对应缺口：${esc(gap ? gap.title : "—")} · 置信度：${esc(gap ? gap.confidence : "—")}</p></div>
+  <h2>2. 方法、数据与风险</h2><div class="card"><p><b>方法：</b>${esc(t ? t.methods : "—")}</p><p><b>数据：</b>${esc(t ? t.data : "—")}</p><p><b>创新性：</b>${esc(t ? t.innovation : "—")}</p><p><b>可行性：</b>${esc(t ? t.feasibility : "—")}</p><p><b>风险：</b>${esc(t ? t.risks : "—")}</p></div>
+  <h2>3. 证据附录（按可信度 / 待核验排序）</h2>${evs.length ? evs.map(e => `<div class="card"><span class="badge">${esc(e.status)}</span><p><b>${esc(e.paper)}</b> · ${esc(e.page)} · ${esc(e.section)}</p><blockquote>${esc(e.quote)}</blockquote></div>`).join("") : `<p>暂无证据。</p>`}
+  <h2>4. 分析参数与版本</h2><div class="card"><p>模式：${state.mode === "quick" ? "快速" : "深度"} · 选题数：${state.topics.length} · 文献：${DEMO_PAPERS.length} 篇（模拟）</p><p>成本：¥${Number(state.analysis.cost).toFixed(2)} · 上限：¥${state.analysis.cap}</p><p>开题版本：${state.versions.proposal.length} · 正文版本：${state.versions.body.length}</p></div>
+  <h2>5. 审阅提示</h2><div class="card"><p>请抽查：① 每条缺口是否有可定位证据；② 选题方法是否可行；③ 风险是否被说明；④ 引用是否与原文对应。</p></div>
+  </body></html>`;
+}
+
+/* ---------------- actions ---------------- */
+const Actions = {
+  "demo-login-user": () => { state.loggedIn = true; state.role = "user"; state.user = { name: "林同学", username: "lin", role: "user" }; state.view = "dashboard"; save(); render(); toast("已进入学生演示账号", "success"); },
+  "demo-login-admin": () => { state.loggedIn = true; state.role = "admin"; state.user = { name: "王老师", username: "admin", role: "admin" }; state.view = "admin"; save(); render(); toast("已进入管理员演示账号", "success"); },
+  "login": (form) => {
+    const code = ($("#login-code") || {}).value || "";
+    if (String(code).trim().toUpperCase() !== "LAB2026") { toast("邀请码无效；演示请用 LAB2026", "error"); return; }
+    state.loggedIn = true; state.role = "user"; state.user = { name: "林同学", username: "lin", role: "user" }; state.view = "dashboard"; save(); render(); toast("登录成功", "success");
+  },
+  "nav-dashboard": () => { state.view = "dashboard"; save(); render(); },
+  "nav-admin": () => { if (state.role !== "admin") { toast("当前账号无管理员权限", "error"); return; } state.view = "admin"; save(); render(); },
+  "nav-step": (el) => { if (state.role === "admin") { toast("管理员默认不查看项目内容", "warn"); return; } const n = Number(el.dataset.step); if (!currentProject()) { toast("请先打开项目", "error"); return; } state.view = "workspace"; state.step = n; save(); render(); },
+  "open-project": (el) => { if (state.role === "admin") { toast("管理员默认不查看项目内容", "warn"); return; } state.projectId = el.dataset.id; state.view = "workspace"; state.step = 1; save(); render(); },
+  "new-project": () => { openModal("新建项目", `<div class="field"><label for="new-proj-name">项目名称</label><input id="new-proj-name" placeholder="例如：生成式 AI 辅助文献综述"></div><div class="field" style="margin-top:10px"><label for="new-proj-direction">研究方向</label><input id="new-proj-direction" placeholder="可选"></div>`, [{ label: "取消", action: "modal-close" }, { label: "创建", action: "create-project", kind: "primary" }]); },
+  "create-project": () => {
+    const name = (($("#new-proj-name") || {}).value || "").trim();
+    if (!name) { toast("请填写项目名称", "error"); return; }
+    const id = uid("p");
+    state.projects.push({ id, name, direction: ($("#new-proj-direction") || {}).value || "", keywords: "", notes: "", owner: state.user.name, updated: nowStr().slice(0, 10), status: "进行中", deleted: false });
+    state.projectId = id; state.view = "workspace"; state.step = 1; state.files = []; state.searchResults = []; state.analysis = { ...state.analysis, status: "idle", progress: 0, stage: 0, cost: 0, tokens: 0, paused: false }; state.gaps = []; state.topics = []; state.selectedTopicId = null; state.drafts = { proposal: null, body: null }; state.versions = { proposal: [], body: [] };
+    closeModal(); save(); render(); toast("项目已创建", "success");
+  },
+  "delete-project": (el) => { const id = el.dataset.id; confirmModal("删除项目", "删除后应用内不可访问；原型提供恢复。", "删除", "confirm-delete", { id }); },
+  "confirm-delete": (el) => { const id = el.dataset.id; const p = state.projects.find(x => x.id === id); if (p) { p.deleted = true; if (state.projectId === id) state.projectId = (state.projects.find(x => !x.deleted) || {}).id || null; } closeModal(); state.view = "dashboard"; save(); render(); toast("项目已删除（可恢复）", "success"); },
+  "restore-project": (el) => { const p = state.projects.find(x => x.id === el.dataset.id); if (p) p.deleted = false; save(); render(); toast("项目已恢复", "success"); },
+  "save-project": () => {
+    const p = currentProject(); if (!p) return;
+    p.name = (($("#proj-name") || {}).value || p.name).trim() || p.name; p.direction = ($("#proj-direction") || {}).value || ""; p.keywords = ($("#proj-keywords") || {}).value || ""; p.notes = ($("#proj-notes") || {}).value || ""; p.updated = nowStr().slice(0, 10);
+    save(); render(); toast("项目已保存", "success");
+  },
+  "next-step": () => { if (state.step < 5) { state.step++; save(); render(); } else toast("已经是最后一步", "info"); },
+  "prev-step": () => { if (state.step > 1) { state.step--; save(); render(); } else toast("已经是第一步", "info"); },
+  "toggle-mode": (el) => { state.mode = el.dataset.mode; save(); render(); toast(state.mode === "quick" ? "已切换到快速模式" : "已切换到深度模式", "info"); },
+  "trigger-file": () => { const input = $("#file-input"); if (input) input.click(); },
+  "load-demo-files": () => {
+    const existing = new Set(state.files.map(f => f.name));
+    let added = 0;
+    DEMO_FILES.forEach((name, i) => { if (!existing.has(name) && state.files.length < 100) { state.files.push({ id: uid("f"), name, size: fmtSize((i % 5 + 1) * 420 * 1024), source: "示例文献", status: "已加入清单" }); added++; } });
+    save(); render(); toast(added ? `已加入 ${added} 篇示例文献（不解析正文）` : "示例文献已在清单中", "success");
+  },
+  "clear-files": () => { if (!state.files.length) { toast("清单已经为空", "info"); return; } state.files = []; save(); render(); toast("清单已清空", "success"); },
+  "remove-file": (el) => { state.files = state.files.filter(f => f.id !== el.dataset.id); save(); render(); toast("已移除", "success"); },
+  "search": (form) => {
+    const q = ($("#search-query") || {}).value.trim();
+    if (!q) { toast("请输入检索关键词", "error"); return; }
+    const sources = $$(".search-source:checked").map(x => x.value);
+    const srcs = sources.length ? sources : ["OpenAlex"];
+    const count = Math.max(1, Math.min(100, Number(($("#search-count") || {}).value || 20)));
+    state.searchMeta = { query: q, year: ($("#search-year") || {}).value || "2020-2026", lang: ($("#search-lang") || {}).value || "英文", count, sources: srcs };
+    if (state.demo.searchEmpty || q.includes("无结果")) state.searchResults = [];
+    else state.searchResults = Array.from({ length: count }, (_, i) => { const r = SEARCH_TITLES[i % SEARCH_TITLES.length]; return { id: "sr" + i, title: i < SEARCH_TITLES.length ? r[0] : r[0] + "（扩展 " + (Math.floor(i / SEARCH_TITLES.length) + 1) + "）", source: srcs[i % srcs.length], year: r[2], oa: r[3], selected: false }; });
+    save(); render(); toast(state.searchResults.length ? "检索完成（模拟 " + state.searchResults.length + " 条）" : "没有找到结果", state.searchResults.length ? "success" : "warn");
+  },
+  "search-select-all": () => { state.searchResults.forEach(r => r.selected = true); save(); render(); },
+  "search-select-none": () => { state.searchResults.forEach(r => r.selected = false); save(); render(); },
+  "import-search": () => {
+    const selected = state.searchResults.filter(r => r.selected);
+    if (!selected.length) { toast("请先勾选检索结果", "warn"); return; }
+    const existing = new Set(state.files.map(f => f.name));
+    selected.forEach(r => { if (!existing.has(r.title) && state.files.length < 100) { state.files.push({ id: uid("f"), name: r.title + ".pdf", size: "—", source: "国际源 · " + r.source, status: "已加入清单" }); existing.add(r.title); } });
+    save(); render(); toast(`已导入 ${selected.length} 条检索结果`, "success");
+  },
+  "start-analysis": () => {
+    if (!currentProject()) { toast("请先创建项目", "error"); return; }
+    if (state.demo.keyInvalid) { openModal("模型 Key 失效", "<p>当前共享 Key 无效或已欠费，分析已暂停。请联系管理员更新 Key。</p>", [{ label: "知道了", action: "modal-close" }]); return; }
+    if (!state.consent) { openConsentModal(); return; }
+    if (validFiles().length < 20) { toast("至少需要 20 篇有效 PDF；可加载示例文献", "error"); return; }
+    state.analysis = { ...state.analysis, status: "running", stage: 0, progress: 0, cost: 0, tokens: 0, paused: false, warned: false };
+    save(); render(); startAnalysisTimer(); toast("分析已开始（模拟）", "success");
+  },
+  "pause-analysis": () => { state.analysis.status = "paused"; state.analysis.paused = true; stopAnalysisTimer(); save(); render(); toast("已暂停", "info"); },
+  "resume-analysis": () => { if (!["paused", "running"].includes(state.analysis.status)) return; state.analysis.status = "running"; state.analysis.paused = false; save(); render(); startAnalysisTimer(); toast("继续分析", "success"); },
+  "skip-analysis": () => { completeAnalysis(); },
+  "cancel-analysis": () => { stopAnalysisTimer(); state.analysis = { ...state.analysis, status: "idle", progress: 0, stage: 0, cost: 0, tokens: 0, paused: false }; save(); render(); toast("分析已取消", "info"); },
+  "consent-agree": () => { const cb = $("#consent-check"); if (cb && !cb.checked) { toast("请先勾选同意", "error"); return; } state.consent = true; closeModal(); save(); render(); toast("已记录授权", "success"); setTimeout(() => Actions["start-analysis"](), 150); },
+  "consent-decline": () => { closeModal(); toast("未授权，无法上传 / 分析", "warn"); },
+  "save-settings": () => { state.mode = "deep"; save(); render(); toast("深度设置已保存（原型）", "success"); },
+  "rerun-analysis": () => { if (state.analysis.status === "running") { toast("分析正在运行", "warn"); return; } if (!state.consent) { openConsentModal(); return; } state.analysis = { ...state.analysis, status: "running", stage: 0, progress: 0, cost: 0, tokens: 0, paused: false, warned: false }; save(); render(); startAnalysisTimer(); toast("已应用设置并重跑（模拟）", "success"); },
+  "toggle-right-panel": () => { state.ui.rightPanel = !state.ui.rightPanel; save(); render(); },
+  "open-cost": () => { openModal("用量与成本", `<div class="kv"><div class="k">本次成本</div><div>¥${Number(state.analysis.cost).toFixed(2)}</div><div class="k">Tokens</div><div>${state.analysis.tokens.toLocaleString()}</div><div class="k">当前上限</div><div>¥${state.analysis.cap}</div></div><div class="field" style="margin-top:12px"><label for="cost-cap">单次成本上限（¥）</label><input id="cost-cap" type="number" min="1" value="${state.analysis.cap}"></div><div class="small muted" style="margin-top:6px">80% 提示，100% 暂停；管理员可调整。</div>`, [{ label: "取消", action: "modal-close" }, { label: "保存上限", action: "save-cost", kind: "primary" }]); },
+  "save-cost": () => { const v = Number(($("#cost-cap") || {}).value || 0); if (!v || v < 1) { toast("请输入有效上限", "error"); return; } state.analysis.cap = v; const wasPaused = state.analysis.status === "paused" && state.analysis.cost < v; closeModal(); if (wasPaused) { state.analysis.status = "running"; state.analysis.paused = false; startAnalysisTimer(); } save(); render(); toast("成本上限已更新", "success"); },
+  "open-history": (el) => {
+    if (el && el.dataset.id) { state.projectId = el.dataset.id; save(); }
+    const p = currentProject();
+    if (!p) { openModal("历史与版本", "<p class='muted'>当前没有打开的项目。</p>", [{ label: "关闭", action: "modal-close" }]); return; }
+    const vs = [...(state.versions.proposal || []), ...(state.versions.body || [])];
+    openModal("历史与版本", `<div class="kv"><div class="k">项目</div><div>${esc(p.name)}</div><div class="k">更新</div><div>${esc(p.updated)}</div><div class="k">分析</div><div>${esc(state.analysis.status)}</div><div class="k">版本</div><div>开题 ${state.versions.proposal.length} · 正文 ${state.versions.body.length}</div></div><div class="divider"></div><div class="stack">${vs.length ? vs.map(v => `<div class="between"><div><b>v${v.version}</b> · ${esc(v.at)}<div class="small muted">${v.sections.length} 个章节</div></div></div>`).join("") : `<div class="small muted">还没有草稿版本。</div>`}</div><div class="divider"></div><button class="btn danger" data-action="delete-project" data-id="${p.id}">删除当前项目</button>`, [{ label: "关闭", action: "modal-close" }]);
+  },
+  "open-account": () => { openModal("账号", `<div class="kv"><div class="k">成员</div><div>${esc(state.user.name)}</div><div class="k">用户名</div><div>${esc(state.user.username)}</div><div class="k">角色</div><div>${state.role === "admin" ? "管理员" : "普通用户"}</div><div class="k">项目</div><div>${esc((currentProject() || {}).name || "未选择")}</div></div><div class="small muted" style="margin-top:10px">原型账号：邀请制；管理员重置密码；不提供账号删除。</div>`, [{ label: "退出登录", action: "logout" }, { label: "重置演示", action: "reset-demo", kind: "danger" }, { label: "关闭", action: "modal-close" }]); },
+  "logout": () => { stopAnalysisTimer(); state.loggedIn = false; state.view = "login"; closeModal(); save(); render(); toast("已退出登录", "info"); },
+  "open-demo": () => { openDemoModal(); },
+  "toggle-demo": (el) => { const flag = el.dataset.flag; state.demo[flag] = !state.demo[flag]; save(); openDemoModal(); toast(`演示开关 ${flag} 已${state.demo[flag] ? "开启" : "关闭"}`, "info"); },
+  "reset-demo": () => { stopAnalysisTimer(); state = clone(INITIAL_STATE); try { localStorage.removeItem(STORE_KEY); } catch (e) {} closeModal(); render(); toast("演示数据已重置", "success"); },
+  "run-selftest": () => { runSelfTest(false); },
+  "modal-close": () => closeModal(),
+  "view-evidence": (el) => openEvidenceModal(el.dataset.gap, el.dataset.ev),
+  "verify-evidence": (el) => { const g = state.gaps.find(x => x.id === el.dataset.gap); const ev = g && g.evidence.find(x => x.id === el.dataset.ev); if (!ev) return; ev.status = "已核验"; ev.verifiedAt = nowStr(); save(); openEvidenceModal(el.dataset.gap, el.dataset.ev); toast("证据已标记为已核验", "success"); },
+  "locate-evidence": () => { const mark = $("#quote-mark"); if (mark) { mark.classList.add("pulse"); setTimeout(() => mark.classList.remove("pulse"), 1200); } toast("已定位到证据所在页（原型模拟）", "success"); },
+  "replace-evidence": (el) => openReplaceEvidence(el.dataset.gap, el.dataset.ev),
+  "choose-replacement": (el) => {
+    const g = state.gaps.find(x => x.id === el.dataset.gap); const ev = g && g.evidence.find(x => x.id === el.dataset.ev); if (!g || !ev) return;
+    const alt = el.dataset.alt === "alt" ? { paper: "Long-Context Literature Analysis", page: "p.15", section: "讨论", quote: "跨语言证据对齐仍需人工核验，尤其是在引用格式不一致时。" } : g.evidence.find(x => x.id === el.dataset.alt);
+    if (!alt) return;
+    ev.paper = alt.paper; ev.page = alt.page; ev.section = alt.section; ev.quote = alt.quote; ev.status = "待核验"; ev.verifiedAt = "";
+    save(); openEvidenceModal(el.dataset.gap, el.dataset.ev); toast("证据已替换，状态回到待核验", "success");
+  },
+  "topic-details": (el) => openTopicDetails(el.dataset.id),
+  "toggle-compare": (el) => { const id = el.dataset.id; if (state.compareIds.includes(id)) state.compareIds = state.compareIds.filter(x => x !== id); else { if (state.compareIds.length >= 3) { toast("最多对比 3 个选题", "warn"); return; } state.compareIds.push(id); } save(); render(); },
+  "clear-compare": () => { state.compareIds = []; save(); render(); },
+  "open-compare": () => openCompare(),
+  "select-topic": (el) => openSelectReason(el.dataset.id),
+  "confirm-select": (el) => {
+    const reason = (($("#select-reason") || {}).value || "").trim();
+    if (!reason) { toast("请填写一句选择理由", "error"); return; }
+    const id = el.dataset.id; const t = state.topics.find(x => x.id === id); if (!t) return;
+    state.topics.forEach(x => { if (x.status !== "excluded") x.status = "candidate"; });
+    t.status = "selected"; t.selectionReason = reason; state.selectedTopicId = id; closeModal(); save(); render(); toast("选题已选定", "success");
+  },
+  "exclude-topic": (el) => { const t = state.topics.find(x => x.id === el.dataset.id); if (!t) return; t.status = "excluded"; if (state.selectedTopicId === t.id) state.selectedTopicId = null; save(); render(); toast("已排除该选题", "info"); },
+  "restore-topic": (el) => { const t = state.topics.find(x => x.id === el.dataset.id); if (!t) return; t.status = "candidate"; save(); render(); },
+  "unselect-topic": () => { const t = selectedTopic(); if (t) t.status = "candidate"; state.selectedTopicId = null; save(); render(); toast("已解除选定", "info"); },
+  "topic-filter": (el) => { state.ui.topicFilter = el.dataset.filter; save(); render(); },
+  "chat-chip": (el) => sendChat(el.dataset.text),
+  "chat": (form) => { const input = $("#chat-input"); const text = (input ? input.value : "").trim(); if (!text) return; sendChat(text); },
+  "draft-tab": (el) => { state.ui.draftTab = el.dataset.tab; save(); render(); },
+  "generate-proposal": () => generateDraft("proposal"),
+  "generate-body": () => generateDraft("body"),
+  "save-draft": (el) => saveDraft(el.dataset.type),
+  "open-versions": (el) => openVersions(el.dataset.type),
+  "restore-version": (el) => restoreVersion(el.dataset.type, Number(el.dataset.version)),
+  "export-md": (el) => { const type = el.dataset.type; const md = buildMarkdown(type); if (!md) { toast("请先生成草稿", "warn"); return; } const p = currentProject(); download(`${(p ? p.name : "项目")}_${type === "proposal" ? "开题报告" : "正文"}_DRAFT.md`, md, "text/markdown;charset=utf-8"); toast("Markdown 已导出", "success"); },
+  "export-docx": (el) => { const type = el.dataset.type; if (!state.drafts[type]) { toast("请先生成草稿", "warn"); return; } const p = currentProject(); download(`${(p ? p.name : "项目")}_${type === "proposal" ? "开题报告" : "正文"}_DRAFT.doc`, buildDocHtml(type), "application/msword;charset=utf-8"); toast("DOCX（原型 .doc）已导出", "success"); },
+  "export-group": () => { const p = currentProject(); download(`${(p ? p.name : "项目")}_组会汇报版_DRAFT.md`, buildGroupReport(), "text/markdown;charset=utf-8"); toast("组会汇报版已导出", "success"); },
+  "open-review": () => { const html = buildReviewHtml(); state.reviewHtml = html; openModal("审阅包预览", `<div class="alert info">只读审阅包：选题、证据、参数与版本。导师无需登录。</div><div class="card" style="margin-top:10px;padding:14px"><div class="small muted">预览（完整内容请下载 HTML）</div><h3 style="margin-top:6px">${esc((selectedTopic() || {}).title || "未选定")}</h3><p class="small">${esc((selectedTopic() || {}).rq || "")}</p><p class="small muted">证据 ${(selectedTopic() || {}).evidenceCount || 0} 条 · 按可信度 / 待核验排序</p></div><div class="row"><button class="btn primary" data-action="download-review">下载审阅包 HTML</button></div>`, [{ label: "关闭", action: "modal-close" }], { wide: true }); },
+  "download-review": () => { if (!state.reviewHtml) state.reviewHtml = buildReviewHtml(); const p = currentProject(); download(`${(p ? p.name : "项目")}_审阅包.html`, state.reviewHtml, "text/html;charset=utf-8"); toast("审阅包已下载", "success"); },
+  "create-invite": () => { const code = "LAB-" + Math.random().toString(36).slice(2, 6).toUpperCase(); state.admin.invites.unshift({ id: uid("inv"), code, expires: "2026-12-31", uses: "0 / 10", status: "启用" }); state.admin.audit.push({ time: nowStr(), action: "创建邀请码 " + code, actor: state.user.name }); save(); render(); toast("邀请码已创建：" + code, "success"); },
+  "toggle-invite": (el) => { const i = state.admin.invites.find(x => x.id === el.dataset.id); if (!i) return; i.status = i.status === "启用" ? "停用" : "启用"; state.admin.audit.push({ time: nowStr(), action: (i.status === "启用" ? "启用" : "停用") + "邀请码 " + i.code, actor: state.user.name }); save(); render(); toast("邀请码已" + i.status, "success"); },
+  "copy-invite": (el) => { const i = state.admin.invites.find(x => x.id === el.dataset.id); if (!i) return; const done = () => toast("已复制 " + i.code, "success"); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(i.code).then(done).catch(() => { toast("复制失败，请手动选择：" + i.code, "warn"); }); else { toast("请手动复制：" + i.code, "info"); } },
+  "toggle-user": (el) => { const u = state.admin.users.find(x => x.id === el.dataset.id); if (!u) return; u.status = u.status === "启用" ? "禁用" : "启用"; state.admin.audit.push({ time: nowStr(), action: (u.status === "启用" ? "启用" : "禁用") + "账号 " + u.name, actor: state.user.name }); save(); render(); toast(`${u.name} 已${u.status}`, "success"); },
+  "archive-project": (el) => { const p = state.admin.projects.find(x => x.id === el.dataset.id); if (!p) return; p.status = "已归档"; state.admin.audit.push({ time: nowStr(), action: "归档项目 " + p.name, actor: state.user.name }); save(); render(); toast("项目已归档（仅状态）", "success"); },
+  "restore-admin-project": (el) => { const p = state.admin.projects.find(x => x.id === el.dataset.id); if (!p) return; p.status = "进行中"; state.admin.audit.push({ time: nowStr(), action: "恢复项目 " + p.name, actor: state.user.name }); save(); render(); toast("项目已恢复", "success"); }
+};
+
+/* ---------------- analysis simulation ---------------- */
+function startAnalysisTimer() {
+  stopAnalysisTimer();
+  analysisTimer = setInterval(() => {
+    const a = state.analysis;
+    if (a.status !== "running" || a.paused) return;
+    a.progress = Math.min(100, a.progress + 20);
+    a.stage = Math.min(4, Math.floor(a.progress / 20));
+    a.tokens += 12000;
+    a.cost = +(a.cost + 2.5).toFixed(2);
+    if (state.demo.costCap && a.progress >= 40 && a.cost < a.cap * 0.8) a.cost = +(a.cap * 0.82).toFixed(2);
+    if (state.demo.costCap && a.progress >= 60) a.cost = a.cap;
+    if (a.cost >= a.cap * 0.8 && !a.warned) { a.warned = true; toast("成本已达到上限的 80%", "warn"); }
+    if (a.cost >= a.cap) { a.status = "paused"; a.paused = true; stopAnalysisTimer(); openModal("成本达到上限", `<p>本次分析成本已达上限 ¥${a.cap}，任务已暂停。可以提高上限或终止。</p>`, [{ label: "终止", action: "cancel-analysis" }, { label: "提高上限", action: "open-cost", kind: "primary" }, { label: "关闭", action: "modal-close" }]); }
+    if (a.progress >= 100) { completeAnalysis(); return; }
+    save(); if (state.view === "workspace" && state.step === 2) render(); else render();
+  }, 900);
+}
+function stopAnalysisTimer() { if (analysisTimer) { clearInterval(analysisTimer); analysisTimer = null; } }
+function completeAnalysis() {
+  stopAnalysisTimer();
+  const a = state.analysis;
+  a.status = "complete"; a.progress = 100; a.stage = 4; a.paused = false;
+  const gaps = state.demo.insufficient ? [clone(DEMO_GAPS[0])] : clone(DEMO_GAPS);
+  if (state.demo.insufficient) { gaps[0].confidence = "中"; gaps[0].reason = "当前样本只支持 1 条可辩护缺口；不为凑数生成更多。"; gaps[0].evidence = gaps[0].evidence.slice(0, 1); }
+  const topics = state.demo.insufficient ? [clone(DEMO_TOPICS[0])] : clone(DEMO_TOPICS);
+  if (state.demo.insufficient) { topics[0].confidence = "中"; topics[0].evidenceCount = 1; }
+  state.gaps = gaps; state.topics = topics; state.selectedTopicId = null; state.compareIds = [];
+  state.step = 3; state.view = "workspace";
+  save(); render(); toast("分析完成（模拟）", "success");
+}
+
+/* ---------------- drafts ---------------- */
+function generateDraft(type) {
+  const t = selectedTopic();
+  if (!t) { toast("请先选定选题", "warn"); return; }
+  const tpl = type === "proposal" ? PROPOSAL_TEMPLATE : BODY_TEMPLATE;
+  const sections = tpl.map(([title, body]) => ({ title, body: body.replace(/本研究/g, `「${t.title}」`).replace(/本文/g, "本稿") }));
+  state.drafts[type] = { sections, updatedAt: nowStr() };
+  const version = (state.versions[type].length || 0) + 1;
+  state.versions[type].push({ version, at: nowStr(), sections: clone(sections) });
+  state.ui.draftTab = type;
+  save(); render(); toast((type === "proposal" ? "开题报告" : "正文草稿") + "已生成（模拟）", "success");
+}
+function saveDraft(type) {
+  const draft = state.drafts[type];
+  if (!draft) { toast("请先生成草稿", "warn"); return; }
+  const version = (state.versions[type].length || 0) + 1;
+  state.versions[type].push({ version, at: nowStr(), sections: clone(draft.sections) });
+  draft.updatedAt = nowStr();
+  save(); render(); toast(`已保存为 v${version}`, "success");
+}
+function restoreVersion(type, version) {
+  const v = state.versions[type].find(x => x.version === version);
+  if (!v) return;
+  state.drafts[type] = { sections: clone(v.sections), updatedAt: nowStr() };
+  closeModal(); save(); render(); toast(`已恢复到 v${version}`, "success");
+}
+
+/* ---------------- chat ---------------- */
+function sendChat(text) {
+  const t = (text || "").trim();
+  if (!t) return;
+  state.chat.push({ role: "user", text: t });
+  save(); render();
+  setTimeout(() => {
+    let reply = "我会结合当前项目的缺口与证据来回答。你可以继续追问具体选题。";
+    if (/证据|缺口|依据/.test(t)) reply = "当前缺口的证据卡会显示论文、页码 / 章节与原文片段。点击「查看证据」可以定位原文；无法定位时会明确标注「未能定位」，不会补页码。";
+    else if (/方法|访谈|实验|可行/.test(t)) reply = "建议先看选题卡里的「方法 / 数据」与「可行性」。如果是访谈法，需要补充可接触的访谈对象与伦理说明；如果是实验法，需要明确数据来源与对照条件。";
+    else if (/收窄|细化|重生成/.test(t)) reply = "可以把选题收窄为「特定文献范围 + 特定证据类型 + 特定验证方法」。例如：只保留 2020 年后的中英文文献，聚焦引用一致性，用小样本专家评分验证。";
+    else if (/为什么/.test(t)) reply = "因为这条缺口至少有 1 条可定位证据，并且与现有研究未覆盖的部分一致；同时还有反证标记，提示我们不要把它当成绝对结论。";
+    state.chat.push({ role: "assistant", text: reply });
+    save(); render();
+    const el = $("#chat-scroll"); if (el) el.scrollTop = el.scrollHeight;
+  }, 650);
+}
+
+/* ---------------- demo / selftest ---------------- */
+function openDemoModal() {
+  const d = state.demo;
+  const row = (flag, label, desc) => `<div class="checkline"><div class="grow"><b>${label}</b><div class="small muted">${desc}</div></div><button class="btn xs ${d[flag] ? "warn" : ""}" data-action="toggle-demo" data-flag="${flag}">${d[flag] ? "已开启" : "关闭"}</button></div>`;
+  openModal("演示工具（原型）", `<div class="alert info">这些开关只影响原型模拟结果，用于试用时体验异常路径。</div><div style="margin-top:8px">${row("insufficient", "证据不足", "分析只输出 1 条缺口 / 1 个选题，并说明原因。")}${row("keyInvalid", "模型 Key 失效", "开始分析时提示 Key 失效，任务暂停。")}${row("searchEmpty", "检索无结果", "国际源检索返回空结果与下一步建议。")}${row("costCap", "成本超限", "成本达到上限时暂停，提示提高上限或终止。")}</div><div class="divider"></div><div class="row wrap"><button class="btn" data-action="run-selftest">运行原型自检</button><button class="btn danger" data-action="reset-demo">重置演示数据</button></div>`, [{ label: "关闭", action: "modal-close" }]);
+}
+function auditDom() {
+  const issues = [];
+  $$("[data-action]").forEach(el => { if (!Actions[el.dataset.action]) issues.push(`未注册 action：${el.dataset.action}（${el.textContent.trim().slice(0, 18)}）`); });
+  $$("button").forEach(b => { const isSubmit = b.type === "submit" && b.closest("form[data-form]"); if (!b.dataset.action && !isSubmit) issues.push(`按钮无 action：${b.textContent.trim().slice(0, 18)}`); });
+  $$("a").forEach(a => { const href = a.getAttribute("href"); if (!href || href === "#") issues.push(`链接无有效 href：${a.textContent.trim().slice(0, 18)}`); });
+  $$("form").forEach(f => { if (!f.dataset.form) issues.push(`表单无 data-form：${f.textContent.trim().slice(0, 18)}`); });
+  return issues;
+}
+function flowTest() {
+  const issues = [];
+  const snapshot = JSON.stringify(state);
+  try {
+    stopAnalysisTimer();
+    state = clone(INITIAL_STATE);
+    state.loggedIn = false; state.view = "login"; render();
+    const loginInput = $("#login-code"); if (loginInput) loginInput.value = "LAB2026";
+    Actions["login"]({});
+    if (!state.loggedIn) issues.push("邀请码登录失败");
+    state.role = "user"; state.user = { name: "林同学", username: "lin", role: "user" };
+    state.view = "workspace"; state.step = 2; state.projectId = "p1"; render();
+    Actions["load-demo-files"]();
+    if (state.files.length < 20) issues.push("示例文献不足 20 篇");
+    const q = $("#search-query"); if (q) q.value = "research gap";
+    const count = $("#search-count"); if (count) count.value = "20";
+    Actions["search"]({});
+    if (state.searchResults.length !== 20) issues.push("检索结果不是 20 条");
+    if (state.searchResults[0]) state.searchResults[0].selected = true;
+    Actions["import-search"]();
+    state.consent = true;
+    Actions["start-analysis"]();
+    stopAnalysisTimer();
+    completeAnalysis();
+    if (state.analysis.status !== "complete") issues.push("分析未完成");
+    if (!state.gaps.length) issues.push("没有缺口");
+    if (!state.topics.length) issues.push("没有选题");
+    if (state.gaps[0] && state.gaps[0].evidence[0]) {
+      const ev0 = state.gaps[0].evidence[0];
+      openEvidenceModal(state.gaps[0].id, ev0.id);
+      Actions["verify-evidence"]({ dataset: { gap: state.gaps[0].id, ev: ev0.id } });
+      if (ev0.status !== "已核验") issues.push("证据核验失败");
+      Actions["replace-evidence"]({ dataset: { gap: state.gaps[0].id, ev: ev0.id } });
+      const alt = state.gaps[0].evidence.find(x => x.id !== ev0.id);
+      if (alt) {
+        Actions["choose-replacement"]({ dataset: { gap: state.gaps[0].id, ev: ev0.id, alt: alt.id } });
+        if (ev0.status !== "待核验") issues.push("证据替换失败");
+      }
+      closeModal();
+    }
+    state.view = "workspace"; state.step = 4; render();
+    Actions["select-topic"]({ dataset: { id: "t1" } });
+    const reason = $("#select-reason"); if (reason) reason.value = "测试理由：证据充分";
+    Actions["confirm-select"]({ dataset: { id: "t1" } });
+    if (state.selectedTopicId !== "t1") issues.push("选题未选定");
+    Actions["generate-proposal"]();
+    if (!state.drafts.proposal) issues.push("开题报告未生成");
+    if (state.drafts.proposal) state.drafts.proposal.sections[0].body += " 测试编辑";
+    Actions["save-draft"]({ dataset: { type: "proposal" } });
+    if (state.versions.proposal.length < 2) issues.push("开题版本未保存");
+    Actions["generate-body"]();
+    if (!state.drafts.body) issues.push("正文未生成");
+    if (!buildMarkdown("proposal") || !buildDocHtml("proposal") || !buildReviewHtml()) issues.push("导出内容为空");
+    state.role = "admin"; state.view = "admin"; render();
+    const before = state.admin.invites.length;
+    Actions["create-invite"]();
+    if (state.admin.invites.length !== before + 1) issues.push("邀请码未创建");
+  } catch (e) {
+    issues.push("流程异常：" + e.message);
+  }
+  state = JSON.parse(snapshot); save(); render();
+  return issues;
+}
+
+function runSelfTest(silent) {
+  if (!silent && state.analysis.status === "running") { toast("请先暂停或取消分析再运行自检", "warn"); return; }
+  const snapshot = JSON.stringify(state);
+  const issues = [];
+  const audit = (label) => { auditDom().forEach(x => issues.push(`[${label}] ${x}`)); };
+  try {
+    state.loggedIn = false; state.view = "login"; render(); audit("登录");
+    state.loggedIn = true; state.role = "user"; state.user = { name: "林同学", username: "lin", role: "user" }; state.view = "dashboard"; render(); audit("项目总览");
+    state.view = "workspace";
+    for (let n = 1; n <= 5; n++) {
+      state.step = n;
+      if (n === 3) { state.analysis.status = "complete"; state.gaps = clone(DEMO_GAPS); state.topics = clone(DEMO_TOPICS); }
+      if (n === 4) { state.topics = clone(DEMO_TOPICS); state.compareIds = ["t1", "t2"]; }
+      if (n === 5) { state.selectedTopicId = "t1"; state.drafts = { proposal: { sections: PROPOSAL_TEMPLATE.map(([title, body]) => ({ title, body })), updatedAt: nowStr() }, body: { sections: BODY_TEMPLATE.map(([title, body]) => ({ title, body })), updatedAt: nowStr() } }; }
+      render(); audit("Step " + n);
+    }
+    state.role = "admin"; state.user = { name: "王老师", username: "admin", role: "admin" }; state.view = "admin"; render(); audit("管理后台");
+    // modal audits
+    state.role = "user"; state.user = { name: "林同学", username: "lin", role: "user" }; state.view = "workspace"; state.step = 3; state.gaps = clone(DEMO_GAPS); render();
+    openDemoModal(); audit("演示工具"); closeModal();
+    openConsentModal(); audit("授权"); closeModal();
+    openEvidenceModal("g1", "e1"); audit("证据卡"); closeModal();
+    openReplaceEvidence("g1", "e1"); audit("替换证据"); closeModal();
+    openTopicDetails("t1"); audit("选题详情"); closeModal();
+    openSelectReason("t1"); audit("选定理由"); closeModal();
+    state.compareIds = ["t1", "t2"]; openCompare(); audit("选题对比"); closeModal();
+    openVersions("proposal"); audit("版本"); closeModal();
+    openModal("成本", "<p>测试</p>", [{ label: "关闭", action: "modal-close" }]); audit("通用 Modal"); closeModal();
+    flowTest().forEach(x => issues.push("[流程] " + x));
+  } catch (e) {
+    issues.push("自检异常：" + e.message);
+  }
+  state = JSON.parse(snapshot); save(); render();
+  const unique = [...new Set(issues)];
+  const result = { pass: unique.length === 0, issues: unique, at: nowStr() };
+  const pre = $("#selftest-json");
+  if (pre) { pre.hidden = false; pre.textContent = JSON.stringify(result, null, 2); }
+  document.title = (result.pass ? "SELFTEST PASS" : "SELFTEST FAIL") + " · 文献缺口与选题助手";
+  if (!silent) openModal(result.pass ? "自检通过" : "自检发现问题", result.pass ? `<div class="alert ok">当前所有视图与已覆盖弹窗的按钮 / 表单 / 链接都有处理逻辑。</div>` : `<div class="alert danger">发现 ${unique.length} 个问题：</div><pre class="mono small" style="white-space:pre-wrap;max-height:340px;overflow:auto">${esc(unique.join("\n"))}</pre>`, [{ label: "关闭", action: "modal-close" }], { wide: true });
+  return result;
+}
+
+/* ---------------- events ---------------- */
+document.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-action]");
+  if (!el) return;
+  e.preventDefault();
+  const fn = Actions[el.dataset.action];
+  if (!fn) { toast("操作未实现：" + el.dataset.action, "error"); console.warn("Missing action", el.dataset.action); return; }
+  try { fn(el, e); } catch (err) { console.error(err); toast("操作出错：" + err.message, "error"); }
+});
+document.addEventListener("submit", (e) => {
+  const form = e.target.closest("form[data-form]");
+  if (!form) return;
+  e.preventDefault();
+  const fn = Actions[form.dataset.form];
+  if (!fn) { toast("表单未实现：" + form.dataset.form, "error"); return; }
+  try { fn(form, e); } catch (err) { console.error(err); toast("操作出错：" + err.message, "error"); }
+});
+document.addEventListener("change", (e) => {
+  if (e.target.id === "file-input") {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const existing = new Set(state.files.map(f => f.name));
+    let added = 0, failed = 0;
+    files.forEach(file => {
+      if (state.files.length >= 100) return;
+      if (existing.has(file.name)) return;
+      let status = "已加入清单";
+      if (file.size > 50 * 1024 * 1024) { status = "失败：超过 50MB"; failed++; }
+      else if (/加密|扫描/.test(file.name)) { status = "失败：加密 / 扫描件"; failed++; }
+      state.files.push({ id: uid("f"), name: file.name, size: fmtSize(file.size), source: "自备文件", status });
+      existing.add(file.name); added++;
+    });
+    e.target.value = "";
+    save(); render();
+    toast(`已加入 ${added} 个文件${failed ? `，${failed} 个失败` : ""}（只显示清单，不解析正文）`, failed ? "warn" : "success");
+  }
+  if (e.target.matches("[data-search-select]")) {
+    const r = state.searchResults.find(x => x.id === e.target.dataset.id);
+    if (r) r.selected = e.target.checked;
+    save();
+  }
+});
+document.addEventListener("input", (e) => {
+  if (e.target.matches("[data-draft]")) {
+    const type = e.target.dataset.draft, idx = Number(e.target.dataset.section);
+    if (state.drafts[type] && state.drafts[type].sections[idx]) { state.drafts[type].sections[idx].body = e.target.value; state.drafts[type].updatedAt = nowStr(); save(); }
+  }
+  if (e.target.id === "paper-filter") {
+    const q = e.target.value.trim().toLowerCase();
+    $$("[data-paper-row]").forEach(row => { row.hidden = q && !row.dataset.text.toLowerCase().includes(q); });
+  }
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+window.addEventListener("error", (e) => { const el = $("#js-errors"); if (el) { el.hidden = false; el.textContent += (e.message || "JS error") + "\n"; } });
+window.addEventListener("unhandledrejection", (e) => { const el = $("#js-errors"); if (el) { el.hidden = false; el.textContent += "Promise: " + (e.reason && e.reason.message ? e.reason.message : e.reason) + "\n"; } });
+
+/* ---------------- init ---------------- */
+const isSelfTest = new URLSearchParams(location.search).has("selftest");
+if (!isSelfTest) loadState(); else state = clone(INITIAL_STATE);
+render();
+if (isSelfTest) setTimeout(() => runSelfTest(true), 120);
+</script>
+</body>
+</html>

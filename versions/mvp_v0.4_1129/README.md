@@ -1,0 +1,119 @@
+# 文献缺口与选题助手 — MVP-1
+
+按 `07-开发计划.md` v0.2 实现的 MVP-1 核心链路：
+
+**PDF 上传 → 解析 → 结构化摘要 + 证据 → 原文校验 → 研究缺口 → 候选选题 → 研究计划提纲 / 证据包 / AI 使用记录 → 导出。**
+
+## 学术红线
+
+- 不生成论文正文、章节或开题报告全文。
+- 不代写、不提供 AI 改写 / 降重 / 洗稿。
+- 不生成实验数据、图表或结果。
+- 选题 / 创新 / 结论标注为 AI 候选，需用户判断。
+- 短草稿为 RED-05 条件功能，**默认关闭**；设置 `SHORT_DRAFT_ENABLED=true` 可打开。当前试用服务已打开；短草稿为模板生成（Mock）、每栏 ≤200 字，必须由用户改写，老师确认前不用于正式提交。
+- 记录 AI 使用（模型 / 时间 / 用途 / 输入范围 / 输出摘要），可导出声明。
+- 证据包包含引用、页码、核验状态、参数与 AI 记录，供质询核对。
+
+## 环境
+
+- Python 3.9
+- 依赖见 `requirements.txt`；测试 / 示例 PDF 生成见 `requirements-dev.txt`
+- 默认只监听 `127.0.0.1`，本地单用户；账号 / 管理员 / 多租户不在 MVP-1
+
+## 安装与运行
+
+```bash
+cd mvp
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python scripts/make_sample_pdfs.py
+./scripts/build_ocr.sh          # 本地 macOS Vision OCR helper（需要 Swift/SDK）
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+打开 http://127.0.0.1:8000 。
+
+当前试用已打开短草稿（条件功能）：
+
+```bash
+SHORT_DRAFT_ENABLED=true .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+> 如果 `reportlab` 在 Python 3.9 下安装失败，使用 `reportlab==3.6.13`（`requirements-dev.txt` 已固定）。
+
+## 配置
+
+| 变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `LLM_PROVIDER` | `mock` | `mock` 或 `deepseek` |
+| `DEEPSEEK_API_KEY` | 空 | 真实模型 Key；只从环境变量读取，不写入日志 |
+| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | OpenAI 兼容地址 |
+| `DEEPSEEK_MODEL` | `deepseek-chat` | 模型名 |
+| `MAX_PAPERS` | `100` | 单项目上限 |
+| `MAX_FILE_MB` | `50` | 单文件上限 |
+| `MAX_CONCURRENCY` | `3` | LLM 并发 |
+| `MAX_CHARS_PER_PAPER` | `12000` | 单篇输入上限 |
+| `RUN_TIMEOUT_SEC` | `1800` | 单次运行上限 |
+| `OCR_ENABLED` | `true` | 扫描件 / 无文本页本地 OCR |
+| `OCR_MAX_PAGES` | `300` | 单文档 OCR 页数上限 |
+| `OCR_TIMEOUT_SEC` | `300` | 单文档 OCR 超时 |
+| `OCR_MIN_TEXT_CHARS` | `200` | 低于该文本量时触发 OCR |
+| `PRICE_PER_1M_TOKENS` | `1.0` | 用于额度估算的单价（CNY / 1M tokens） |
+| `SHORT_DRAFT_ENABLED` | `false` | RED-05 条件功能；设为 `true` 打开短草稿；当前试用服务以 true 启动 |
+
+额度：`GET /api/quota`、`PUT /api/quota`；管理员按用户周期配置（`monthly` / `total`），`amount_cny=0` 表示不限。80% 提示、100% 暂停在流水线中预留；MVP-1 以 Mock 为主，tokens 为 0 时用量为 0。
+
+## OCR
+
+- 本地 macOS Vision OCR；中英文；只对无文本 / 扫描页触发；不上传第三方。
+- 需先运行 `./scripts/build_ocr.sh` 生成 `bin/ocr_pdf`（Swift / macOS SDK）。
+- OCR 文本写入页面文本，参与后续证据原文校验；文档标记 `ocr_used`。
+- 失败 / 超时保留原文件并提示；`OCR_MAX_PAGES`、`OCR_TIMEOUT_SEC` 可调。
+- OCR 质量受扫描清晰度影响，引用需人工核验。
+
+## API
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/health` | 健康状态 / Provider 配置 |
+| GET / POST | `/api/projects` | 项目列表 / 新建 |
+| GET / DELETE | `/api/projects/{id}` | 项目详情 / 删除 |
+| POST | `/api/projects/{id}/papers` | 多 PDF 上传 |
+| POST | `/api/projects/{id}/sample` | 复制 20 篇示例 PDF |
+| POST | `/api/projects/{id}/run` | 启动 Mock / DeepSeek 分析 |
+| GET | `/api/projects/{id}/run` | 运行状态 |
+| GET | `/api/projects/{id}/results` | 文献 / 摘要 / 证据 / 缺口 / 选题 |
+| GET | `/api/projects/{id}/export?format=json\|md` | 导出结果 |
+| GET / PUT | `/api/projects/{id}/plan` | 研究计划提纲 / 保存用户填写 |
+| POST | `/api/projects/{id}/plan/short-drafts` | 生成条件短草稿（≤200 字/栏，默认关闭） |
+| GET | `/api/projects/{id}/ai-usage` | AI 使用记录 + 声明模板 |
+| GET | `/api/projects/{id}/ai-declaration` | 下载 AI 使用声明 |
+| GET | `/api/projects/{id}/evidence-pack` | 下载只读证据包 HTML |
+| GET / PUT | `/api/quota` | 后台按用户周期额度 |
+
+## 测试
+
+Test 角色独立执行：
+
+```bash
+cd mvp
+.venv/bin/pytest -q
+```
+
+测试需覆盖 07 计划 §9.1：20 篇示例、Mock 运行、证据原文校验、缺口 / 选题、导出、研究计划、AI 使用记录、证据包、额度、红线拒绝。
+
+## 数据与隐私
+
+- SQLite：`data/app.db`
+- 上传文件：`data/uploads/`
+- 示例 PDF：`data/samples/`（由脚本生成）
+- 只监听本机；上传全文会发送至所选模型 Provider（Mock 不发送）；DeepSeek Key 只从环境变量读取。
+
+## 已知限制
+
+- 扫描件 OCR 使用本地 macOS Vision；质量受扫描清晰度影响；不做云端 OCR；需先构建 `bin/ocr_pdf`。
+- 中文数据库（CNKI / 万方）自动接入不支持；仅手动上传。
+- 短草稿为模板生成（Mock），当前试用已打开；老师未确认 RED-05 前不得用于正式提交；真实 DeepSeek 短草稿未接入。
+- 真实 DeepSeek 路径需要 Key；无 Key 时 Mock 可跑通全链路。
+- MVP-1 为本地单用户；账号 / 管理员 / 多租户在 MVP-2。

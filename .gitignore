@@ -1,0 +1,20 @@
+.DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets and local model configuration
+mvp/.deepseek_key
+mvp/.model_config.json
+
+# Local runtime data (SQLite, uploads, generated sample PDFs)
+mvp/data/
+
+# Compiled OCR helper (build locally, do not commit)
+mvp/bin/
+
+# Python virtualenv
+mvp/.venv/
+
+# Local Claude Code tooling / machine-specific permissions
+.claude/
